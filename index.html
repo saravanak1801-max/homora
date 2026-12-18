@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Thoughtful furniture for slower, more beautiful living. Explore the Homora collection."
+    />
+    <title>Homora — Make room for living</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="announcement">
+      <span>Thoughtful furniture, made for real life.</span>
+      <span class="announcement-right">Free delivery on orders over ₹41,750 <span aria-hidden="true">→</span></span>
+    </div>
+
+    <header class="site-header">
+      <a class="wordmark" href="#" aria-label="Homora home"><span>Homora</span><span class="wordmark-dot">.</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+        <a href="#shop">Shop</a>
+        <a href="#collections">Collections</a>
+        <a href="#story">Our story</a>
+        <a href="#journal">Journal</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button search-trigger" id="searchToggle" aria-label="Search products">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </button>
+        <button class="icon-button account-button" id="accountButton" aria-label="Your account">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 21c.5-4.1 3.2-6.2 7.5-6.2s7 2.1 7.5 6.2"></path></svg>
+        </button>
+        <button class="icon-button bag-button" id="cartToggle" aria-label="Shopping bag">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> A softer place to land</p>
+          <h1 id="heroTitle">Make room<br />for <em>living.</em></h1>
+          <p class="hero-description">Furniture with a little more thought, a lot more feeling, and a place in your home for years to come.</p>
+          <a class="button button-dark" href="#shop">Explore the collection <span aria-hidden="true">↗</span></a>
+          <div class="hero-note"><span class="note-stars">★★★★★</span><span>Loved in 12,000+ homes</span></div>
+        </div>
+        <div class="hero-image-wrap">
+          <img
+            class="hero-image"
+            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1500&q=85"
+            alt="Warm, sunlit living room with a comfortable sofa and natural wood furniture"
+          />
+          <div class="image-caption"><span>01 / 04</span><span>The Sunday Living Room</span></div>
+          <div class="hero-sticker"><span>Made for</span><strong>your<br />everyday.</strong></div>
+        </div>
+        <div class="hero-side-label">DESIGNED TO FEEL LIKE HOME</div>
+      </section>
+
+      <section class="trust-strip" aria-label="Our promises">
+        <div><span class="trust-icon">✳</span><span>Made with care, always</span></div>
+        <div><span class="trust-icon">⌂</span><span>Thoughtful materials</span></div>
+        <div><span class="trust-icon">↗</span><span>Free delivery over ₹41,750</span></div>
+        <div><span class="trust-icon">♡</span><span>30-day easy returns</span></div>
+      </section>
+
+      <section class="section collection-section" id="collections">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">A good place to begin</p>
+            <h2>Find your <em>feeling.</em></h2>
+          </div>
+          <a class="text-link" href="#shop">Shop all collections <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="category-grid">
+          <a class="category-card category-living" href="#shop" data-category="Living">
+            <img src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80" alt="Soft neutral sofa in a calm living room" />
+            <span class="category-overlay"><span>01 / Living</span><strong>Settle in.</strong><span class="category-arrow">↗</span></span>
+          </a>
+          <a class="category-card category-bedroom" href="#shop" data-category="Bedroom">
+            <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80" alt="Quiet bedroom with a natural wood bed" />
+            <span class="category-overlay"><span>02 / Bedroom</span><strong>Rest easy.</strong><span class="category-arrow">↗</span></span>
+          </a>
+          <a class="category-card category-dining" href="#shop" data-category="Dining">
+            <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80" alt="Warm dining area ready for a gathering" />
+            <span class="category-overlay"><span>03 / Dining</span><strong>Gather round.</strong><span class="category-arrow">↗</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="section products-section" id="shop">
+        <div class="section-heading products-heading">
+          <div>
+            <p class="eyebrow">The pieces you'll keep</p>
+            <h2>Good things, <em>well made.</em></h2>
+          </div>
+          <a class="text-link" href="#shop" id="viewAll">View all pieces <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="shop-toolbar">
+          <div class="filter-tabs" role="group" aria-label="Filter products by category">
+            <button class="filter-button active" data-filter="All">All pieces</button>
+            <button class="filter-button" data-filter="Living">Living</button>
+            <button class="filter-button" data-filter="Bedroom">Bedroom</button>
+            <button class="filter-button" data-filter="Dining">Dining</button>
+            <button class="filter-button" data-filter="Storage">Storage</button>
+          </div>
+          <label class="sort-control">Sort by
+            <select id="sortProducts" aria-label="Sort products">
+              <option value="featured">Featured</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+              <option value="name">Name: A to Z</option>
+            </select>
+          </label>
+        </div>
+        <div class="product-grid" id="productGrid" aria-live="polite"></div>
+        <div class="empty-state" id="emptyState" hidden>No pieces found. Try another category.</div>
+      </section>
+
+      <section class="story-section" id="story">
+        <div class="story-image">
+          <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1300&q=85" alt="A thoughtfully styled home with natural textures and warm light" />
+          <span class="story-image-label">A HOME SHOULD FEEL LIKE YOU.</span>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">A little about us</p>
+          <h2>Less, but<br />more <em>meaningful.</em></h2>
+          <p>We believe the best rooms aren't finished in a day. They're collected over time, shared with people you love, and filled with pieces that feel like they belong.</p>
+          <p>So we make furniture that takes its time: honest materials, considered details, and shapes that feel right at home.</p>
+          <a class="button button-outline" href="#journal">Get to know us <span aria-hidden="true">↗</span></a>
+          <div class="story-signoff">With care, <span>the Homora team</span></div>
+        </div>
+      </section>
+
+      <section class="quote-band">
+        <span class="quote-mark">“</span>
+        <blockquote>Our home feels like us for the first time. Every single piece just <em>belongs.</em></blockquote>
+        <p>— Maya R., Homora customer</p>
+        <div class="quote-dots"><span class="active"></span><span></span><span></span></div>
+      </section>
+
+      <section class="journal-section section" id="journal">
+        <div class="section-heading">
+          <div><p class="eyebrow">Notes for a thoughtful home</p><h2>A little <em>inspiration.</em></h2></div>
+          <a class="text-link" href="#journal">Visit the journal <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="journal-grid">
+          <article class="journal-card">
+            <a href="#journal" class="journal-image"><img src="https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=1000&q=80" alt="A textured and layered living room" /></a>
+            <p class="eyebrow">At home · 5 min read</p><h3><a href="#journal">A slower way to style your living room</a></h3>
+          </article>
+          <article class="journal-card">
+            <a href="#journal" class="journal-image"><img src="https://images.unsplash.com/photo-1615874694520-474822394e73?auto=format&fit=crop&w=1000&q=80" alt="Sunlight falling into a calm bedroom" /></a>
+            <p class="eyebrow">Good to know · 4 min read</p><h3><a href="#journal">The pieces that make a bedroom feel like a retreat</a></h3>
+          </article>
+          <article class="journal-card">
+            <a href="#journal" class="journal-image"><img src="https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=1000&q=80" alt="Natural wood furniture and soft home accessories" /></a>
+            <p class="eyebrow">Our materials · 6 min read</p><h3><a href="#journal">Getting to know the wood in your home</a></h3>
+          </article>
+        </div>
+      </section>
+
+      <section class="newsletter-section" id="newsletter">
+        <div><p class="eyebrow">A good note, now and then</p><h2>Make yourself <em>at home.</em></h2><p>New pieces and thoughtful ideas, delivered occasionally.</p></div>
+        <form class="newsletter-form" id="newsletterForm">
+          <label class="visually-hidden" for="newsletterEmail">Your email address</label>
+          <input type="email" id="newsletterEmail" placeholder="Your email address" required />
+          <button type="submit" aria-label="Subscribe">Join us <span aria-hidden="true">↗</span></button>
+          <p class="form-message" id="newsletterMessage" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-main">
+        <div class="footer-brand"><a class="wordmark" href="#"><span>Homora</span><span class="wordmark-dot">.</span></a><p>Make room for living.<br />Thoughtful pieces for a home that feels like you.</p><div class="social-links"><a href="#newsletter" aria-label="Instagram">ig</a><a href="#newsletter" aria-label="Pinterest">p</a><a href="#newsletter" aria-label="Facebook">f</a></div></div>
+        <div class="footer-column"><h3>Explore</h3><a href="#shop">Shop all</a><a href="#collections">Living</a><a href="#collections">Bedroom</a><a href="#collections">Dining</a><a href="#collections">New arrivals</a></div>
+        <div class="footer-column"><h3>Here to help</h3><a href="#newsletter">Contact us</a><a href="#newsletter">Delivery & returns</a><a href="#newsletter">FAQs</a><a href="#newsletter">Care guide</a></div>
+        <div class="footer-column"><h3>The small print</h3><a href="#newsletter">Our story</a><a href="#newsletter">Privacy policy</a><a href="#newsletter">Terms of service</a><a href="#newsletter">Accessibility</a></div>
+      </div>
+      <div class="footer-bottom"><span>© <span id="currentYear"></span> Homora Home. Made for living.</span><span>Made with care, wherever you call home.</span><a href="#">Back to top ↑</a></div>
+    </footer>
+
+    <div class="search-panel" id="searchPanel" aria-hidden="true">
+      <div class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="searchInput" type="search" placeholder="What are you looking for?" autocomplete="off" /><button id="closeSearch" aria-label="Close search">×</button></div>
+      <p class="search-hint">Try “sofa”, “oak”, or “bedroom”</p>
+    </div>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag" aria-hidden="true">
+      <div class="drawer-header"><div><p class="eyebrow">Your considered choices</p><h2>Your bag <span id="drawerItemCount">(0)</span></h2></div><button class="close-drawer" id="closeCart" aria-label="Close shopping bag">×</button></div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-empty" id="cartEmpty"><span>♡</span><h3>A little room for something lovely.</h3><p>Your bag is waiting for its first piece.</p><button class="button button-dark" id="continueShopping">Keep exploring</button></div>
+      <div class="cart-footer" id="cartFooter" hidden><div class="shipping-note" id="shippingNote"></div><div class="subtotal-row"><span>Estimated subtotal</span><strong id="cartSubtotal">₹0</strong></div><p class="tax-note">Demo order request. No online payment is processed.</p><button class="button button-dark checkout-button" id="checkoutButton">Continue to checkout <span>↗</span></button><button class="continue-link" id="continueShoppingBottom">Keep exploring</button></div>
+    </aside>
+
+    <dialog class="product-modal" id="productModal">
+      <button class="modal-close" id="closeModal" aria-label="Close product details">×</button>
+      <div class="modal-content" id="modalContent"></div>
+    </dialog>
+    <dialog class="account-modal" id="accountModal">
+      <button class="modal-close" id="closeAccount" aria-label="Close account registration">×</button>
+      <div class="account-switch" role="tablist" aria-label="Account options">
+        <button type="button" class="account-tab active" data-account-tab="register" role="tab" aria-selected="true">Create account</button>
+        <button type="button" class="account-tab" data-account-tab="login" role="tab" aria-selected="false">Sign in</button>
+      </div>
+      <form class="account-form" id="accountForm">
+        <p class="eyebrow">A home for your Homora account</p>
+        <h2>Create your account</h2>
+        <div class="account-fields">
+          <label class="account-full">Full name<input type="text" name="name" autocomplete="name" maxlength="100" required /></label>
+          <label>Mobile number<input type="tel" name="phone" autocomplete="tel" pattern="[0-9+\x28\x29 \x2D]{7,20}" required /></label>
+          <label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+          <label>Date of birth<input type="date" name="dateOfBirth" autocomplete="bday" required /></label>
+          <label>Gender
+            <select name="gender" required>
+              <option value="" selected disabled>Select gender</option>
+              <option>Female</option>
+              <option>Male</option>
+              <option>Non-binary</option>
+              <option>Prefer not to say</option>
+            </select>
+          </label>
+          <label class="account-full">Address<input type="text" name="address" autocomplete="street-address" maxlength="200" required /></label>
+          <label>City<input type="text" name="city" autocomplete="address-level2" maxlength="100" required /></label>
+          <label>State<input type="text" name="state" autocomplete="address-level1" maxlength="100" required /></label>
+          <div class="account-password-field">
+            <label for="accountPassword">Password</label>
+            <div class="password-control">
+              <input id="accountPassword" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+          <div class="account-password-field">
+            <label for="accountPasswordConfirmation">Confirm password</label>
+            <div class="password-control">
+              <input id="accountPasswordConfirmation" type="password" name="confirmPassword" autocomplete="new-password" minlength="8" maxlength="128" required />
+              <button class="password-toggle" type="button" aria-label="Show confirm password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+        </div>
+        <label class="account-terms"><input type="checkbox" name="termsAccepted" required /><span>I agree to the terms and conditions.</span></label>
+        <p class="account-message" id="accountMessage" role="status" aria-live="polite"></p>
+        <button class="button button-dark account-submit" type="submit">Create account</button>
+      </form>
+      <form class="account-form login-form" id="loginForm" hidden>
+        <p class="eyebrow">Welcome back to Homora</p>
+        <h2>Sign in</h2>
+        <div class="login-fields">
+          <label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required /></label>
+          <label>Password<input type="password" name="password" autocomplete="current-password" minlength="8" maxlength="128" required /></label>
+        </div>
+        <p class="account-message" id="loginMessage" role="status" aria-live="polite"></p>
+        <button class="button button-dark account-submit" type="submit">Sign in</button>
+      </form>
+    </dialog>
+
+<dialog class="account-modal" id="profileModal">
+  <button class="modal-close" id="closeProfile" type="button" aria-label="Close profile">×</button>
+
+  <div class="account-form">
+    <p class="eyebrow">YOUR HOMORA ACCOUNT</p>
+    <h2>My Profile</h2>
+
+    <div class="account-fields">
+      <div>Full name: <strong id="profileName">-</strong></div>
+      <div>Mobile: <strong id="profilePhone">-</strong></div>
+      <div>Email: <strong id="profileEmail">-</strong></div>
+      <div>Date of birth: <strong id="profileDob">-</strong></div>
+      <div>Gender: <strong id="profileGender">-</strong></div>
+      <div>Address: <strong id="profileAddress">-</strong></div>
+      <div>City: <strong id="profileCity">-</strong></div>
+      <div>State: <strong id="profileState">-</strong></div>
+    </div>
+
+    <button class="button button-dark" type="button" id="profileLogout">
+      Logout
+    </button>
+  </div>
+</dialog>
+    <dialog class="checkout-modal" id="checkoutModal">
+      <button class="modal-close" id="closeCheckout" aria-label="Close checkout">×</button>
+      <div class="checkout-layout">
+        <form class="checkout-form" id="checkoutForm">
+          <p class="eyebrow">Demo order request</p>
+          <h2>Where should it arrive?</h2>
+          <div class="checkout-fields">
+            <label>Full name<input type="text" name="name" autocomplete="name" required /></label>
+            <label>Email address<input type="email" name="email" autocomplete="email" required /></label>
+            <label>Phone number<input type="tel" name="phone" autocomplete="tel" pattern="[0-9+\x28\x29 \x2D]{7,20}" required /></label>
+            <label>Country<input type="text" name="country" autocomplete="country-name" value="India" required /></label>
+            <label class="checkout-full">Delivery address<input type="text" name="address" autocomplete="street-address" required /></label>
+            <label class="checkout-full">Apartment, suite, etc. <span class="optional-label">(optional)</span><input type="text" name="address2" autocomplete="address-line2" /></label>
+            <label>City<input type="text" name="city" autocomplete="address-level2" required /></label>
+            <label>State / Province<input type="text" name="state" autocomplete="address-level1" required /></label>
+            <label>Postal code<input type="text" name="postal" autocomplete="postal-code" required /></label>
+          </div>
+          <p class="demo-note">Cash on delivery. This demo records your request but does not process a payment.</p>
+          <button class="button button-dark place-order-button" type="submit">Place order request <span aria-hidden="true">↗</span></button>
+        </form>
+        <aside class="checkout-summary">
+          <p class="eyebrow">Your order</p>
+          <div id="checkoutItems"></div>
+          <div class="checkout-subtotal"><span>Subtotal</span><strong id="checkoutSubtotal">₹0</strong></div>
+          <div class="checkout-subtotal"><span>Delivery</span><strong id="checkoutDelivery">Free</strong></div>
+          <div class="checkout-total"><span>Total</span><strong id="checkoutTotal">₹0</strong></div>
+        </aside>
+      </div>
+    </dialog>
+    <dialog class="order-modal" id="orderModal">
+      <div class="order-success">
+        <span class="order-check">✓</span>
+        <p class="eyebrow">Request received</p>
+        <h2>Thank you.</h2>
+        <p>Thanks! Your order request <strong id="orderNumber"></strong> has been saved for our team.</p>
+        <button class="button button-dark" id="finishOrder">Continue shopping</button>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
