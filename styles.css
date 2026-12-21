@@ -17,7 +17,6 @@ body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(
 button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
-button:disabled { cursor: wait; opacity: .65; }
 a { color: inherit; text-decoration: none; }
 img { display: block; width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -195,23 +194,13 @@ blockquote em { color: #e3e7d9; }
 .account-modal { width: min(620px, calc(100% - 32px)); max-width: none; max-height: 92vh; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
 .account-modal::backdrop { background: rgba(25,26,22,.55); }
 .account-modal > .modal-close { position: absolute; top: 14px; right: 14px; z-index: 2; background: var(--paper); }
-.account-switch { display: flex; gap: 28px; padding: 28px 45px 0; }
-.account-tab { height: 38px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
-.account-tab.active { color: var(--ink); border-bottom-color: var(--olive); }
 .account-form { padding: 45px; }
-.login-form[hidden] { display: none; }
-.login-fields { display: grid; gap: 13px; }
-.login-fields label { display: flex; flex-direction: column; gap: 7px; color: #66675e; font-size: 9px; }
-.login-fields input { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid var(--line); background: white; outline: none; color: var(--ink); }
-.login-fields input:focus { border-color: var(--olive); }
 .account-form h2 { margin-bottom: 24px; font-size: 36px; }
 .account-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .account-fields label { display: flex; flex-direction: column; gap: 7px; color: #66675e; font-size: 9px; }
 .account-fields .account-full { grid-column: 1 / -1; }
 .account-fields input, .account-fields select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid var(--line); border-radius: 0; background: white; outline: none; color: var(--ink); }
 .account-fields input:focus, .account-fields select:focus { border-color: var(--olive); }
-.account-fields > div { min-height: 43px; padding: 11px 12px; border: 1px solid var(--line); background: white; color: #66675e; font-size: 9px; }
-.account-fields > div strong { display: block; margin-top: 5px; color: var(--ink); font-size: 11px; }
 .account-password-field { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .account-password-field > label { color: #66675e; font-size: 9px; }
 .password-control { display: flex; }
@@ -237,6 +226,18 @@ body.drawer-open { overflow: hidden; }
 .checkout-fields input { min-height: 43px; padding: 0 12px; border: 1px solid var(--line); background: white; outline: none; color: var(--ink); }
 .checkout-fields input:focus { border-color: var(--olive); }
 .optional-label { display: inline; color: #999a91; }
+.card-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 18px; }
+.card-fields label { display: flex; flex-direction: column; gap: 7px; color: #66675e; font-size: 9px; }
+.card-fields .checkout-full { grid-column: 1 / -1; }
+.card-fields input { min-height: 43px; padding: 0 12px; border: 1px solid var(--line); background: white; outline: none; color: var(--ink); }
+.card-fields input:focus { border-color: var(--olive); }
+.card-fields[hidden] { display: none; }
+.payment-options { display: flex; gap: 8px; margin: 20px 0 10px; padding: 0; border: 0; }
+.payment-options legend { margin-bottom: 8px; color: #66675e; font-size: 9px; }
+.payment-options label { flex: 1; }
+.payment-options input { position: absolute; opacity: 0; }
+.payment-options span { min-height: 42px; display: grid; place-items: center; border: 1px solid var(--line); font-size: 9px; cursor: pointer; }
+.payment-options input:checked + span { border-color: var(--olive); background: #eff1ea; }
 .demo-note { margin: 13px 0; color: var(--muted); font-size: 9px; }
 .place-order-button { width: 100%; justify-content: space-between; }
 .checkout-summary { padding: 48px 32px; background: var(--cream); }
@@ -345,7 +346,6 @@ body.drawer-open { overflow: hidden; }
   .checkout-form { padding: 36px 20px 25px; }
   .checkout-form h2 { font-size: 32px; }
   .account-form { padding: 36px 20px 25px; }
-  .account-switch { padding: 28px 20px 0; }
   .account-form h2 { font-size: 32px; }
   .checkout-summary { padding: 25px 20px; }
   .checkout-fields { grid-template-columns: 1fr; }
@@ -371,12 +371,111 @@ body.drawer-open { overflow: hidden; }
   .cart-item img { width: 72px; height: 84px; }
   .footer-main { grid-template-columns: 1fr 1fr; }
   .footer-main .footer-column:last-child { grid-column: span 2; }
+  .payment-options { flex-direction: column; }
   .checkout-form { padding-inline: 16px; }
   .checkout-summary { padding-inline: 16px; }
-  .checkout-fields input { font-size: 16px; }
+  .checkout-fields input, .card-fields input { font-size: 16px; }
   .account-fields input, .account-fields select { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+.chat-launcher {
+  position: fixed;
+  z-index: 81;
+  right: 25px;
+  bottom: 24px;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--olive);
+  color: white;
+  box-shadow: 0 8px 24px rgba(41,42,36,.22);
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+.chat-launcher:hover { transform: translateY(-3px); background: var(--ink); }
+.chat-launcher svg { width: 27px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.chat-panel {
+  position: fixed;
+  z-index: 80;
+  right: 25px;
+  bottom: 96px;
+  width: min(390px, calc(100vw - 32px));
+  height: min(620px, calc(100dvh - 125px));
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(41,42,36,.12);
+  border-radius: 17px;
+  background: var(--paper);
+  box-shadow: 0 18px 55px rgba(41,42,36,.2);
+  opacity: 0;
+  transform: translateY(12px) scale(.98);
+  transform-origin: bottom right;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.chat-panel[hidden] { display: none; }
+.chat-panel.is-open { opacity: 1; transform: translateY(0) scale(1); }
+.chat-panel.minimized { height: 72px; min-height: 72px; }
+.chat-panel.minimized .chat-content { display: none; }
+.chat-header { min-height: 72px; flex: 0 0 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 17px; background: var(--olive); color: white; }
+.chat-brand { display: flex; align-items: center; gap: 11px; }
+.chat-avatar { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; font-family: var(--serif); font-size: 19px; }
+.chat-brand strong, .chat-brand small { display: block; }
+.chat-brand strong { font-size: 11px; letter-spacing: .12em; }
+.chat-brand small { margin-top: 5px; color: #e6e9df; font-size: 9px; }
+.chat-window-actions { display: flex; gap: 6px; }
+.chat-window-button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.13); color: white; font-size: 21px; line-height: 1; cursor: pointer; }
+.chat-window-button:hover { background: rgba(255,255,255,.25); }
+.chat-close { font-size: 24px; }
+.chat-content { min-height: 0; flex: 1; display: flex; flex-direction: column; background: #f7f7f2; }
+.chat-messages { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 18px 14px 12px; overscroll-behavior: contain; }
+.chat-message { max-width: 87%; align-self: flex-start; }
+.chat-message.user { align-self: flex-end; }
+.chat-message > p { margin: 0; padding: 11px 13px; border: 1px solid #e8e7df; border-radius: 4px 15px 15px 15px; background: white; color: #44463d; font-size: 11px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 2px 6px rgba(41,42,36,.035); }
+.chat-message.user > p { border-color: var(--olive); border-radius: 15px 4px 15px 15px; background: var(--olive); color: white; }
+.chat-message-label { display: block; margin: 0 0 5px 3px; color: #85867a; font-size: 8px; letter-spacing: .07em; text-transform: uppercase; }
+.chat-product-list { display: grid; gap: 8px; margin-top: 8px; }
+.chat-product-card { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.chat-product-card img { width: 58px; height: 62px; border-radius: 6px; object-fit: cover; background: var(--cream); }
+.chat-product-name { margin: 1px 0 4px; font-family: var(--serif); font-size: 12px; font-weight: 500; }
+.chat-product-meta { margin: 0 0 7px; color: var(--muted); font-size: 9px; }
+.chat-product-actions { display: flex; gap: 7px; }
+.chat-product-actions button { min-height: 25px; padding: 0 8px; border: 1px solid var(--line); background: white; color: var(--ink); font-size: 8px; cursor: pointer; }
+.chat-product-actions button:first-child { border-color: var(--ink); background: var(--ink); color: white; }
+.chat-product-actions button:hover { border-color: var(--olive); background: var(--olive); color: white; }
+.chat-quick-replies { display: flex; gap: 7px; overflow-x: auto; padding: 0 13px 10px; scrollbar-width: none; }
+.chat-quick-replies[hidden] { display: none; }
+.chat-quick-replies::-webkit-scrollbar { display: none; }
+.chat-quick-replies button { flex: 0 0 auto; min-height: 30px; padding: 0 10px; border: 1px solid #cdd2c3; border-radius: 18px; background: var(--paper); color: #565d4c; font-size: 9px; cursor: pointer; }
+.chat-quick-replies button:hover { background: var(--sage); }
+.chat-typing { min-height: 26px; display: flex; align-items: center; gap: 4px; padding: 0 17px 7px; }
+.chat-typing[hidden] { display: none; }
+.chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: #8e9582; animation: chatTyping 1s infinite ease-in-out; }
+.chat-typing span:nth-child(2) { animation-delay: .15s; }
+.chat-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes chatTyping { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.chat-composer { display: flex; align-items: center; gap: 9px; margin: 0 12px; padding: 6px 6px 6px 14px; border: 1px solid #e1e1d8; border-radius: 25px; background: white; box-shadow: 0 3px 12px rgba(41,42,36,.06); }
+.chat-composer:focus-within { border-color: var(--olive); }
+.chat-composer input { min-width: 0; min-height: 35px; flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
+.chat-composer input::placeholder { color: #96978e; }
+.chat-composer button { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--olive); color: white; cursor: pointer; }
+.chat-composer button:disabled { opacity: .55; cursor: wait; }
+.chat-composer button svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.chat-privacy-note { margin: 8px 12px 10px; color: #92938a; font-size: 8px; text-align: center; }
+
+@media (max-width: 650px) {
+  .chat-launcher { right: 17px; bottom: 17px; width: 54px; height: 54px; }
+  .chat-panel { left: 12px; right: 12px; bottom: 82px; width: auto; height: min(620px, calc(100dvh - 105px)); min-height: 360px; border-radius: 15px; }
+}
+@media (max-width: 420px) {
+  .chat-panel { left: 9px; right: 9px; bottom: 75px; width: auto; height: calc(100dvh - 90px); max-height: 680px; }
+  .chat-launcher { right: 14px; bottom: 12px; }
 }

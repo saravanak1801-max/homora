@@ -4,5 +4,9 @@
   "private": true,
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "dotenv": "^18.0.10"
   }
 }

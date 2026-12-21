@@ -1,177 +1,47 @@
 const INR_RATE = 83.5; // Demo conversion rate; update when needed
 const FREE_SHIPPING_THRESHOLD = 500;
-const API_BASE = "";
+const API_BASE = window.location.protocol === "file:" ? "http://localhost:4000" : window.location.origin;
 const AMAZON_SEARCH_URL = "https://www.amazon.in/s?k=";
-
-const products = [
-  {
-    id: "sunday-sofa",
-    name: "Sunday Sofa",
-    category: "Living",
-    price: 1890,
-    rating: "4.9",
-    reviews: 142,
-    material: "Linen & solid oak",
-    badge: "Bestseller",
-    image:
-      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Deep, feather-soft cushions wrapped in breathable Belgian linen on a solid white oak plinth."
-  },
-  {
-    id: "kora-lounge-chair",
-    name: "Kora Lounge Chair",
-    category: "Living",
-    price: 680,
-    rating: "4.8",
-    reviews: 89,
-    material: "Bouclé & ash",
-    badge: "New",
-    image:
-      "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=900&q=80",
-    description:
-      "A low-slung reading chair with curved steam-bent armrests and tactile ivory bouclé upholstery."
-  },
-  {
-    id: "solis-bed-frame",
-    name: "Solis Platform Bed",
-    category: "Bedroom",
-    price: 1450,
-    rating: "4.9",
-    reviews: 114,
-    material: "Solid white oak",
-    badge: "Signature",
-    image:
-      "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Quiet proportions and softened corners crafted from sustainably harvested white oak."
-  },
-  {
-    id: "nori-nightstand",
-    name: "Nori Nightstand",
-    category: "Bedroom",
-    price: 340,
-    rating: "4.7",
-    reviews: 63,
-    material: "Oiled walnut",
-    badge: "",
-    image:
-      "https://images.unsplash.com/photo-1532372320572-cda25653a26d?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Compact bedside storage with a soft-close drawer and open shelf for your evening reads."
-  },
-  {
-    id: "maren-dining-table",
-    name: "Maren Dining Table",
-    category: "Dining",
-    price: 1620,
-    rating: "4.9",
-    reviews: 78,
-    material: "Smoked oak",
-    badge: "Made to order",
-    image:
-      "https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Generously proportioned for slow dinners, with softly beveled edges and sturdy turned legs."
-  },
-  {
-    id: "tala-dining-chair",
-    name: "Tala Dining Chair",
-    category: "Dining",
-    price: 295,
-    rating: "4.8",
-    reviews: 95,
-    material: "Oak & woven paper cord",
-    badge: "",
-    image:
-      "https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Ergonomic curved backrest paired with a hand-woven seat that ages gracefully."
-  },
-  {
-    id: "linden-sideboard",
-    name: "Linden Sideboard",
-    category: "Storage",
-    price: 1180,
-    rating: "4.8",
-    reviews: 54,
-    material: "Ash veneer & brass",
-    badge: "Limited",
-    image:
-      "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Clean-lined credenza with adjustable interior shelving and subtle brushed brass pulls."
-  },
-  {
-    id: "arlo-bookshelf",
-    name: "Arlo Open Shelf",
-    category: "Storage",
-    price: 760,
-    rating: "4.7",
-    reviews: 41,
-    material: "Natural oak",
-    badge: "",
-    image:
-      "https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=900&q=80",
-    description:
-      "Airy five-tier shelving designed to display books, ceramics, and everyday keepsakes."
-  }
-];
+let products = [];
+const CHAT_HISTORY_KEY = "homora-chat-history";
+const savedChatHistory = loadJSON(CHAT_HISTORY_KEY, []);
+let chatHistory = (Array.isArray(savedChatHistory) ? savedChatHistory : [])
+  .filter(message =>
+    message && ["user", "assistant"].includes(message.role) &&
+    typeof message.content === "string" && message.content.length <= 4000
+  )
+  .map(message => ({
+    role: message.role,
+    content: message.content,
+    recommendations: Array.isArray(message.recommendations) ? message.recommendations : [],
+    mode: ["ai", "error"].includes(message.mode) ? message.mode : "demo"
+  }))
+  .slice(-40);
+let chatSending = false;
 
 const state = {
   filter: "All",
   sort: "featured",
   search: "",
-  cart: normalizeCart(loadJSON("homora-cart", [])),
-  favorites: normalizeFavorites(loadJSON("homora-favorites", []))
+  cart: loadJSON("homora-cart", []),
+  favorites: loadJSON("homora-favorites", [])
 };
-
-let toastTimer;
 
 function loadJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
   } catch {
-    showToast("Saved site data could not be read; using a fresh session.");
     return fallback;
   }
 }
 
-function normalizeCart(value) {
-  if (!Array.isArray(value)) return [];
-
-  const quantities = new Map();
-  value.forEach(item => {
-    if (!item || !products.some(product => product.id === item.id)) return;
-    if (!Number.isInteger(item.quantity) || item.quantity < 1) return;
-    quantities.set(item.id, Math.min(20, (quantities.get(item.id) || 0) + item.quantity));
-  });
-
-  return Array.from(quantities, ([id, quantity]) => ({ id, quantity }));
-}
-
-function normalizeFavorites(value) {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter(id => products.some(product => product.id === id)))];
-}
-
-function saveJSON(key, value, message) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    showToast(message);
-    return false;
-  }
-}
-
 function saveCart() {
-  saveJSON("homora-cart", state.cart, "Your bag could not be saved on this device.");
+  localStorage.setItem("homora-cart", JSON.stringify(state.cart));
 }
 
 function saveFavorites() {
-  saveJSON("homora-favorites", state.favorites, "Favorites could not be saved on this device.");
+  localStorage.setItem("homora-favorites", JSON.stringify(state.favorites));
 }
 
 function formatPrice(price) {
@@ -183,38 +53,7 @@ function formatPrice(price) {
 }
 
 function getAuthToken() {
-  try {
-    return localStorage.getItem("homora-token");
-  } catch {
-    showToast("Account storage is unavailable in this browser.");
-    return null;
-  }
-}
-
-function saveSession(user, token) {
-  try {
-    localStorage.setItem("homora-token", token);
-    localStorage.setItem("homora-user", JSON.stringify(user));
-    return true;
-  } catch {
-    try {
-      localStorage.removeItem("homora-token");
-      localStorage.removeItem("homora-user");
-    } catch {
-      // Storage is unavailable; the session cannot be retained in this browser.
-    }
-    showToast("Sign-in succeeded, but this browser could not save your session.");
-    return false;
-  }
-}
-
-function clearSession() {
-  try {
-    localStorage.removeItem("homora-token");
-    localStorage.removeItem("homora-user");
-  } catch {
-    showToast("Could not clear the saved account from this browser.");
-  }
+  return localStorage.getItem("homora-token");
 }
 
 function getAuthHeaders() {
@@ -224,6 +63,7 @@ function getAuthHeaders() {
   };
 }
 
+let toastTimer;
 function showToast(message) {
   const toast = document.querySelector("#toast");
   if (!toast) return;
@@ -274,6 +114,13 @@ function renderProducts() {
   if (!grid || !emptyState) return;
 
   const items = getFilteredProducts();
+  if (products.length === 0) {
+    emptyState.textContent = "The collection is unavailable right now. Please refresh to try again.";
+    emptyState.hidden = false;
+    grid.innerHTML = "";
+    return;
+  }
+  emptyState.textContent = "No pieces found. Try another category.";
   emptyState.hidden = items.length > 0;
 
   grid.innerHTML = items
@@ -422,14 +269,12 @@ function openCartDrawer() {
   document.querySelector("#cartDrawer")?.classList.add("open");
   document.querySelector("#cartDrawer")?.setAttribute("aria-hidden", "false");
   document.querySelector("#drawerBackdrop")?.classList.add("open");
-  document.body.classList.add("drawer-open");
 }
 
 function closeCartDrawer() {
   document.querySelector("#cartDrawer")?.classList.remove("open");
   document.querySelector("#cartDrawer")?.setAttribute("aria-hidden", "true");
   document.querySelector("#drawerBackdrop")?.classList.remove("open");
-  document.body.classList.remove("drawer-open");
 }
 
 function openProductModal(productId) {
@@ -450,7 +295,7 @@ function openProductModal(productId) {
         <span class="product-rating">★ ${product.rating} (${product.reviews} reviews)</span>
       </div>
       <button class="button button-dark" type="button" data-modal-add="${product.id}">Add to bag <span>+</span></button>
-      <button class="continue-link" type="button" data-modal-buy="${product.id}">Find on Amazon India ↗</button>
+      <button class="continue-link" type="button" data-modal-buy="${product.id}">Find on official store ↗</button>
     </div>
   `;
 
@@ -486,6 +331,259 @@ function renderCheckoutSummary() {
   if (checkoutTotal) checkoutTotal.textContent = formatPrice(subtotal + delivery);
 }
 
+async function loadProducts() {
+  const emptyState = document.querySelector("#emptyState");
+  if (emptyState) {
+    emptyState.textContent = "Loading the HOMORA collection…";
+    emptyState.hidden = false;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE}/api/products`);
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.products)) {
+      throw new Error(result.message || "Unable to load products");
+    }
+    products = result.products;
+    renderProducts();
+    renderCart();
+  } catch (error) {
+    console.error("HOMORA product catalogue could not be loaded:", error);
+    if (emptyState) {
+      emptyState.textContent = "The collection is unavailable right now. Please refresh to try again.";
+      emptyState.hidden = false;
+    }
+    showToast("Unable to load the HOMORA collection");
+  }
+}
+
+function saveChatHistory() {
+  try {
+    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory.slice(-40)));
+  } catch (error) {
+    console.error("HOMORA chat history could not be saved:", error);
+  }
+}
+
+function renderChatMessage(message) {
+  const article = document.createElement("article");
+  article.className = `chat-message ${message.role}`;
+
+  if (message.role === "assistant" && message.mode !== "welcome") {
+    const label = document.createElement("span");
+    label.className = "chat-message-label";
+    label.textContent = message.mode === "ai" ? "HOMORA · AI" : message.mode === "error" ? "HOMORA support" : "HOMORA · DEMO";
+    article.append(label);
+  }
+
+  const text = document.createElement("p");
+  text.textContent = message.content;
+  article.append(text);
+
+  const recommendations = (message.recommendations || [])
+    .map(id => products.find(product => product.id === id))
+    .filter(Boolean);
+
+  if (recommendations.length > 0) {
+    const list = document.createElement("div");
+    list.className = "chat-product-list";
+    recommendations.forEach(product => {
+      const card = document.createElement("article");
+      card.className = "chat-product-card";
+
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = product.name;
+      image.loading = "lazy";
+
+      const details = document.createElement("div");
+      const name = document.createElement("h3");
+      name.className = "chat-product-name";
+      name.textContent = product.name;
+      const meta = document.createElement("p");
+      meta.className = "chat-product-meta";
+      meta.textContent = `${formatPrice(product.price)} · ${product.availability}`;
+      const actions = document.createElement("div");
+      actions.className = "chat-product-actions";
+
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.dataset.chatAdd = product.id;
+      addButton.textContent = "Add to bag";
+      const viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.dataset.chatView = product.id;
+      viewButton.textContent = "View details";
+      actions.append(addButton, viewButton);
+      details.append(name, meta, actions);
+      card.append(image, details);
+      list.append(card);
+    });
+    article.append(list);
+  }
+
+  return article;
+}
+
+function renderChatHistory() {
+  const messages = document.querySelector("#chatMessages");
+  const quickReplies = document.querySelector("#chatQuickReplies");
+  if (!messages) return;
+
+  messages.replaceChildren();
+  messages.append(renderChatMessage({
+    role: "assistant",
+    content: "Welcome to HOMORA! How can I help you today?",
+    mode: "welcome"
+  }));
+  chatHistory.forEach(message => messages.append(renderChatMessage(message)));
+  if (quickReplies) quickReplies.hidden = chatHistory.length > 0;
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function appendChatMessage(role, content, recommendations = [], mode = "demo") {
+  const message = {
+    role,
+    content,
+    recommendations: recommendations.map(product => product.id),
+    mode
+  };
+  chatHistory = [...chatHistory, message].slice(-40);
+  saveChatHistory();
+
+  const messages = document.querySelector("#chatMessages");
+  const quickReplies = document.querySelector("#chatQuickReplies");
+  if (messages) {
+    messages.append(renderChatMessage(message));
+    messages.scrollTop = messages.scrollHeight;
+  }
+  if (quickReplies) quickReplies.hidden = true;
+}
+
+async function updateChatMode() {
+  const mode = document.querySelector("#chatMode");
+  if (!mode) return;
+  try {
+    const response = await fetch(`${API_BASE}/api/status`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "Support status unavailable");
+    mode.textContent = result.aiConfigured ? "AI-powered support" : "Demo mode · AI not configured";
+  } catch (error) {
+    console.error("HOMORA support status could not be loaded:", error);
+    mode.textContent = "Support connection unavailable";
+  }
+}
+
+async function sendChatMessage(rawMessage) {
+  const input = document.querySelector("#chatInput");
+  const sendButton = document.querySelector("#chatSend");
+  const typing = document.querySelector("#chatTyping");
+  const message = String(rawMessage || "").trim();
+  if (!message || chatSending) return;
+
+  const startedAt = Date.now();
+  chatSending = true;
+  if (input) input.value = "";
+  if (input) input.disabled = true;
+  if (sendButton) sendButton.disabled = true;
+  appendChatMessage("user", message);
+  if (typing) typing.hidden = false;
+
+  try {
+    const response = await fetch(`${API_BASE}/api/chat`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        message,
+        history: chatHistory.slice(0, -1).slice(-8).map(entry => ({
+          role: entry.role,
+          content: entry.content
+        })),
+        cart: state.cart.map(item => ({ id: item.id, quantity: item.quantity }))
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success || typeof result.reply !== "string") {
+      throw new Error(result.message || "Unable to send your message");
+    }
+    appendChatMessage("assistant", result.reply, result.recommendations || [], result.mode);
+  } catch (error) {
+    console.error("HOMORA chat request failed:", error);
+    const errorMessage = error instanceof TypeError
+      ? "I couldn’t reach HOMORA support just now. Please check your connection and try again."
+      : `I couldn’t send that: ${error.message || "Please try again in a moment."}`;
+    appendChatMessage("assistant", errorMessage, [], "error");
+  } finally {
+    const typingDelay = 300 - (Date.now() - startedAt);
+    if (typingDelay > 0) {
+      await new Promise(resolve => setTimeout(resolve, typingDelay));
+    }
+    chatSending = false;
+    if (typing) typing.hidden = true;
+    if (input) {
+      input.disabled = false;
+      input.focus();
+    }
+    if (sendButton) sendButton.disabled = false;
+  }
+}
+
+function resetChatHistory() {
+  chatHistory = [];
+  localStorage.removeItem(CHAT_HISTORY_KEY);
+  renderChatHistory();
+}
+
+function setupChatListeners() {
+  const panel = document.querySelector("#chatPanel");
+  const launcher = document.querySelector("#chatToggle");
+  const minimize = document.querySelector("#chatMinimize");
+
+  launcher?.addEventListener("click", () => {
+    if (!panel) return;
+    panel.hidden = false;
+    panel.classList.remove("minimized");
+    minimize?.setAttribute("aria-expanded", "true");
+    minimize?.setAttribute("aria-label", "Minimize chat");
+    launcher.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => panel.classList.add("is-open"));
+    document.querySelector("#chatInput")?.focus();
+    updateChatMode();
+  });
+
+  document.querySelector("#chatClose")?.addEventListener("click", () => {
+    panel?.classList.remove("is-open");
+    if (panel) panel.hidden = true;
+    launcher?.setAttribute("aria-expanded", "false");
+  });
+
+  minimize?.addEventListener("click", () => {
+    const minimized = panel?.classList.toggle("minimized");
+    minimize.setAttribute("aria-expanded", String(!minimized));
+    minimize.setAttribute("aria-label", minimized ? "Restore chat" : "Minimize chat");
+  });
+
+  document.querySelector("#chatForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    sendChatMessage(document.querySelector("#chatInput")?.value);
+  });
+
+  document.querySelector("#chatQuickReplies")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-chat-prompt]");
+    if (button) sendChatMessage(button.dataset.chatPrompt);
+  });
+
+  document.querySelector("#chatMessages")?.addEventListener("click", event => {
+    const addButton = event.target.closest("[data-chat-add]");
+    if (addButton) {
+      addToCart(addButton.dataset.chatAdd);
+      return;
+    }
+    const viewButton = event.target.closest("[data-chat-view]");
+    if (viewButton) openProductModal(viewButton.dataset.chatView);
+  });
+}
+
 function openCheckout() {
   if (state.cart.length === 0) {
     showToast("Your bag is empty");
@@ -502,12 +600,9 @@ function openCheckout() {
 
   const user = loadJSON("homora-user", null);
   const checkoutForm = document.querySelector("#checkoutForm");
-  if (user && typeof user === "object" && checkoutForm) {
-    ["name", "email", "phone", "address", "city", "state"].forEach(field => {
-      if (!checkoutForm.elements[field].value && user[field]) {
-        checkoutForm.elements[field].value = user[field];
-      }
-    });
+  if (user && checkoutForm) {
+    if (!checkoutForm.elements.name.value) checkoutForm.elements.name.value = user.name || "";
+    if (!checkoutForm.elements.email.value) checkoutForm.elements.email.value = user.email || "";
   }
 
   closeCartDrawer();
@@ -527,55 +622,14 @@ function hideAccountPasswords() {
   });
 }
 
-function showAccountTab(tabName) {
-  const registerForm = document.querySelector("#accountForm");
-  const loginForm = document.querySelector("#loginForm");
-  const isLogin = tabName === "login";
-
-  if (registerForm) registerForm.hidden = isLogin;
-  if (loginForm) loginForm.hidden = !isLogin;
-
-  document.querySelectorAll("[data-account-tab]").forEach(tab => {
-    const active = tab.dataset.accountTab === tabName;
-    tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
-  });
-}
-
-function showProfile(user) {
-  const profileFields = {
-    profileName: user.name,
-    profilePhone: user.phone,
-    profileEmail: user.email,
-    profileDob: user.dateOfBirth,
-    profileGender: user.gender,
-    profileAddress: user.address,
-    profileCity: user.city,
-    profileState: user.state
-  };
-
-  Object.entries(profileFields).forEach(([id, value]) => {
-    const field = document.querySelector(`#${id}`);
-    if (field) field.textContent = value || "-";
-  });
-
-  document.querySelector("#profileModal")?.showModal();
-}
-
 function setupEventListeners() {
+  setupChatListeners();
+
   const menuToggle = document.querySelector("#menuToggle");
   const mainNav = document.querySelector("#mainNav");
   menuToggle?.addEventListener("click", () => {
     const open = mainNav?.classList.toggle("open");
     menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
-    menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-  });
-  mainNav?.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      mainNav.classList.remove("open");
-      menuToggle?.setAttribute("aria-expanded", "false");
-      menuToggle?.setAttribute("aria-label", "Open navigation");
-    });
   });
 
   document.querySelectorAll(".filter-button").forEach(btn => {
@@ -619,31 +673,17 @@ function setupEventListeners() {
   document.querySelector("#searchToggle")?.addEventListener("click", () => {
     const isOpen = searchPanel?.classList.toggle("open");
     searchPanel?.setAttribute("aria-hidden", String(!isOpen));
-    document.querySelector("#searchToggle")?.setAttribute("aria-expanded", String(Boolean(isOpen)));
     if (isOpen) searchInput?.focus();
   });
 
   document.querySelector("#closeSearch")?.addEventListener("click", () => {
     searchPanel?.classList.remove("open");
     searchPanel?.setAttribute("aria-hidden", "true");
-    document.querySelector("#searchToggle")?.setAttribute("aria-expanded", "false");
   });
 
   searchInput?.addEventListener("input", event => {
     state.search = event.target.value;
     renderProducts();
-  });
-  document.querySelector("#searchToggle")?.setAttribute("aria-expanded", "false");
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      searchPanel?.classList.remove("open");
-      searchPanel?.setAttribute("aria-hidden", "true");
-      document.querySelector("#searchToggle")?.setAttribute("aria-expanded", "false");
-      closeCartDrawer();
-      mainNav?.classList.remove("open");
-      menuToggle?.setAttribute("aria-expanded", "false");
-      menuToggle?.setAttribute("aria-label", "Open navigation");
-    }
   });
 
   document.querySelector("#productGrid")?.addEventListener("click", event => {
@@ -716,16 +756,11 @@ function setupEventListeners() {
   const accountForm = document.querySelector("#accountForm");
   const accountMessage = document.querySelector("#accountMessage");
 
-  document.querySelectorAll("[data-account-tab]").forEach(tab => {
-    tab.addEventListener("click", () => showAccountTab(tab.dataset.accountTab));
-  });
-
 
 document.querySelector("#accountButton")?.addEventListener("click", async () => {
   const token = getAuthToken();
 
   if (!token) {
-    showAccountTab("register");
     accountModal?.showModal();
     return;
   }
@@ -738,20 +773,24 @@ document.querySelector("#accountButton")?.addEventListener("click", async () => 
     const result = await response.json();
 
     if (!response.ok) {
-      if (response.status === 401) {
-        clearSession();
-        showAccountTab("login");
-      }
       throw new Error(result.message || "Unable to load profile");
     }
 
-    showProfile(result.user);
+    const user = result.user;
+
+    document.querySelector("#profileName").textContent = user.name || "-";
+    document.querySelector("#profilePhone").textContent = user.phone || "-";
+    document.querySelector("#profileEmail").textContent = user.email || "-";
+    document.querySelector("#profileDob").textContent = user.dateOfBirth || "-";
+    document.querySelector("#profileGender").textContent = user.gender || "-";
+    document.querySelector("#profileAddress").textContent = user.address || "-";
+    document.querySelector("#profileCity").textContent = user.city || "-";
+    document.querySelector("#profileState").textContent = user.state || "-";
+
+    document.querySelector("#profileModal")?.showModal();
 
   } catch (error) {
     showToast(error.message);
-    if (!getAuthToken()) {
-      accountModal?.showModal();
-    }
   }
 });
 
@@ -760,21 +799,21 @@ document.querySelector("#closeProfile")?.addEventListener("click", () => {
 });
 
 document.querySelector("#profileLogout")?.addEventListener("click", async () => {
-  let logoutFailed = false;
   try {
-    const response = await fetch(`${API_BASE}/api/logout`, {
+    await fetch(`${API_BASE}/api/logout`, {
       method: "POST",
       headers: getAuthHeaders()
     });
-    logoutFailed = !response.ok;
-  } catch {
-    logoutFailed = true;
+  } catch (error) {
+    console.error(error);
   }
 
-  clearSession();
+  localStorage.removeItem("homora-token");
+  localStorage.removeItem("homora-user");
+  resetChatHistory();
 
   document.querySelector("#profileModal")?.close();
-  showToast(logoutFailed ? "Signed out on this device; server sign-out could not be confirmed." : "Logged out successfully");
+  showToast("Logged out successfully");
 });
 
 
@@ -799,6 +838,16 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
     if (accountMessage) accountMessage.textContent = "";
 
     const formData = new FormData(accountForm);
+    console.log("HOMORA FORM CHECK:", {
+  name: !!formData.get("name"),
+  email: !!formData.get("email"),
+  phone: !!formData.get("phone"),
+  dateOfBirth: !!formData.get("dateOfBirth"),
+  gender: !!formData.get("gender"),
+  address: !!formData.get("address"),
+  city: !!formData.get("city"),
+  state: !!formData.get("state")
+});
     const password = String(formData.get("password") || "");
     const confirmPassword = String(formData.get("confirmPassword") || "");
 
@@ -807,8 +856,6 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
       return;
     }
 
-    const submitButton = accountForm.querySelector('button[type="submit"]');
-    if (submitButton) submitButton.disabled = true;
     try {
       const response = await fetch(`${API_BASE}/api/register`, {
         method: "POST",
@@ -831,65 +878,34 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
         throw new Error(result.message || "Account creation failed");
       }
 
-      if (!saveSession(result.user, result.token)) {
-        if (accountMessage) accountMessage.textContent = "Your browser could not save your sign-in. Enable site storage and try again.";
-        return;
-      }
+      localStorage.setItem("homora-token", result.token);
+      localStorage.setItem("homora-user", JSON.stringify(result.user));
 
       accountForm.reset();
       hideAccountPasswords();
       accountModal?.close();
-      showProfile(result.user);
-      showToast("Account saved. Your profile is now open.");
+      showToast("Homora account created successfully!");
     } catch (error) {
       if (accountMessage) accountMessage.textContent = error.message;
-    } finally {
-      if (submitButton) submitButton.disabled = false;
-    }
-  });
-
-  const loginForm = document.querySelector("#loginForm");
-  loginForm?.addEventListener("submit", async event => {
-    event.preventDefault();
-    const loginMessage = document.querySelector("#loginMessage");
-    if (loginMessage) loginMessage.textContent = "";
-
-    const submitButton = loginForm.querySelector('button[type="submit"]');
-    if (submitButton) submitButton.disabled = true;
-    const formData = new FormData(loginForm);
-    try {
-      const response = await fetch(`${API_BASE}/api/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: formData.get("email"),
-          password: formData.get("password")
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || "Sign in failed");
-      }
-
-      if (!saveSession(result.user, result.token)) {
-        if (loginMessage) loginMessage.textContent = "Your browser could not save your sign-in. Enable site storage and try again.";
-        return;
-      }
-      loginForm.reset();
-      accountModal?.close();
-      showToast("Welcome back to Homora");
-    } catch (error) {
-      if (loginMessage) loginMessage.textContent = error.message;
-    } finally {
-      if (submitButton) submitButton.disabled = false;
     }
   });
 
   const checkoutModal = document.querySelector("#checkoutModal");
   const checkoutForm = document.querySelector("#checkoutForm");
+  const cardFields = document.querySelector("#cardFields");
 
   document.querySelector("#closeCheckout")?.addEventListener("click", () => {
     checkoutModal?.close();
+  });
+
+  checkoutForm?.querySelectorAll('input[name="payment"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      const isCard = radio.value === "Card" && radio.checked;
+      if (cardFields) cardFields.hidden = !isCard;
+      cardFields?.querySelectorAll("input").forEach(input => {
+        input.required = isCard;
+      });
+    });
   });
 
   checkoutForm?.addEventListener("submit", async event => {
@@ -899,49 +915,42 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
     if (!token) {
       showToast("Please create an account before ordering.");
       checkoutModal?.close();
-      showAccountTab("register");
       accountModal?.showModal();
       return;
     }
 
-    const placeOrderButton = checkoutForm.querySelector('button[type="submit"]');
-    if (placeOrderButton) placeOrderButton.disabled = true;
     try {
-      const checkoutData = new FormData(checkoutForm);
-      const checkoutDetails = {
-        name: checkoutData.get("name"),
-        email: checkoutData.get("email"),
-        phone: checkoutData.get("phone"),
-        country: checkoutData.get("country"),
-        address: checkoutData.get("address"),
-        address2: checkoutData.get("address2"),
-        city: checkoutData.get("city"),
-        state: checkoutData.get("state"),
-        postal: checkoutData.get("postal"),
-        payment: "Cash on delivery"
-      };
-      const response = await fetch(`${API_BASE}/api/orders`, {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          items: state.cart.map(({ id, quantity }) => ({ id, quantity })),
-          ...checkoutDetails
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        if (response.status === 401) {
-          clearSession();
-          checkoutModal?.close();
-          showAccountTab("login");
-          accountModal?.showModal();
+      const orderResults = [];
+
+      for (const item of state.cart) {
+        const product = products.find(p => p.id === item.id);
+        if (!product) continue;
+
+        const response = await fetch(`${API_BASE}/api/orders`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            productName: product.name,
+            priceInr: Number((product.price * INR_RATE).toFixed(2)),
+            quantity: item.quantity
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Order failed");
         }
-        throw new Error(result.message || "Order request failed");
+
+        orderResults.push(result.order);
+      }
+
+      if (orderResults.length === 0) {
+        throw new Error("No valid products in cart");
       }
 
       const orderNumber = document.querySelector("#orderNumber");
       if (orderNumber) {
-        orderNumber.textContent = result.order.id;
+        orderNumber.textContent = orderResults.map(order => order.id).join(", ");
       }
 
       state.cart = [];
@@ -952,8 +961,6 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
       document.querySelector("#orderModal")?.showModal();
     } catch (error) {
       showToast(error.message || "Unable to place order");
-    } finally {
-      if (placeOrderButton) placeOrderButton.disabled = false;
     }
   });
 
@@ -961,37 +968,20 @@ document.querySelector("#profileLogout")?.addEventListener("click", async () => 
     document.querySelector("#orderModal")?.close();
   });
 
-  document.querySelector("#newsletterForm")?.addEventListener("submit", async event => {
+  document.querySelector("#newsletterForm")?.addEventListener("submit", event => {
     event.preventDefault();
     const emailInput = document.querySelector("#newsletterEmail");
     const msg = document.querySelector("#newsletterMessage");
-    const submitButton = event.currentTarget.querySelector('button[type="submit"]');
-    if (!emailInput || !msg || !submitButton) return;
-
-    msg.textContent = "";
-    submitButton.disabled = true;
-    try {
-      const response = await fetch(`${API_BASE}/api/newsletter`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailInput.value })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Subscription failed");
-      msg.textContent = result.message;
+    if (msg && emailInput) {
+      msg.textContent = `Welcome home! We sent your 10% code to ${emailInput.value}.`;
       emailInput.value = "";
-    } catch (error) {
-      msg.textContent = error.message || "Unable to subscribe right now. Please try again.";
-    } finally {
-      submitButton.disabled = false;
     }
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const currentYear = document.querySelector("#currentYear");
-  if (currentYear) currentYear.textContent = String(new Date().getFullYear());
-  renderProducts();
-  renderCart();
   setupEventListeners();
+  renderChatHistory();
+  updateChatMode();
+  loadProducts();
 });
