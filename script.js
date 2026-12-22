@@ -1,581 +1,987 @@
-const products = [
-  {
-    id: "sunday-sofa",
-    name: "Sunday Sofa",
-    category: "Living",
-    price: 1890,
-    color: "Oatmeal linen",
-    badge: "Bestseller",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80",
-    description: "A deep, easygoing seat with softly rounded arms and a sink-in feel. Built with a solid hardwood frame and finished in a durable, natural linen blend."
-  },
-  {
-    id: "milo-lounge-chair",
-    name: "Milo Lounge Chair",
-    category: "Living",
-    price: 740,
-    color: "Natural oak · Bouclé",
-    badge: "Made to order",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=900&q=80",
-    description: "A sculptural oak frame meets a soft, welcoming seat. A little reading nook, a quiet corner, or the best seat in the house."
-  },
-  {
-    id: "arch-coffee-table",
-    name: "Arch Coffee Table",
-    category: "Living",
-    price: 520,
-    color: "Solid white oak",
-    badge: "New arrival",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1499933374294-4584851497cc?auto=format&fit=crop&w=900&q=80",
-    description: "Simple lines and a beautifully tactile finish make this oak coffee table a natural centrepiece. Finished by hand with a low-sheen, water-based oil."
-  },
-  {
-    id: "hearth-sideboard",
-    name: "Hearth Sideboard",
-    category: "Storage",
-    price: 1280,
-    color: "Warm walnut",
-    badge: "",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80",
-    description: "Room for the things you love and a surface for the things you want to show. The Hearth's sliding doors keep everyday storage beautifully simple."
-  },
-  {
-    id: "haven-bed",
-    name: "Haven Bed",
-    category: "Bedroom",
-    price: 1490,
-    color: "Natural ash",
-    badge: "Bestseller",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
-    description: "A calm, considered silhouette with a gently curved headboard. Made from responsibly sourced ash, designed to make slowing down feel natural."
-  },
-  {
-    id: "sunday-bedside",
-    name: "Sunday Bedside",
-    category: "Bedroom",
-    price: 340,
-    color: "White oak",
-    badge: "",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=80",
-    description: "A small but thoughtful companion for your bedside. One roomy drawer keeps your essentials close and your evenings a little more peaceful."
-  },
-  {
-    id: "gather-dining-table",
-    name: "Gather Dining Table",
-    category: "Dining",
-    price: 1120,
-    color: "Solid oak · Seats 6",
-    badge: "Made to order",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-    description: "Made for weeknight dinners that turn into long evenings. A solid oak top, softly rounded edges, and room for everyone to pull up a chair."
-  },
-  {
-    id: "gather-dining-chair",
-    name: "Gather Dining Chair",
-    category: "Dining",
-    price: 280,
-    color: "Natural oak",
-    badge: "",
-    rating: "★★★★★",
-    image: "https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=900&q=80",
-    description: "Comfortable enough to linger, light enough to move around. The Gather chair brings a gentle curve and honest oak to the everyday table."
-  }
-];
-
-const OFFICIAL_STORE_URL = "";
-const OFFICIAL_PRODUCT_URLS = {};
+const INR_RATE = 83.5; // Demo conversion rate; update when needed
+const FREE_SHIPPING_THRESHOLD = 500;
+const API_BASE = window.location.protocol === "file:" ? "http://localhost:4000" : window.location.origin;
+const AMAZON_SEARCH_URL = "https://www.amazon.in/s?k=";
+let products = [];
+const CHAT_HISTORY_KEY = "homora-chat-history";
+const savedChatHistory = loadJSON(CHAT_HISTORY_KEY, []);
+let chatHistory = (Array.isArray(savedChatHistory) ? savedChatHistory : [])
+  .filter(message =>
+    message && ["user", "assistant"].includes(message.role) &&
+    typeof message.content === "string" && message.content.length <= 4000
+  )
+  .map(message => ({
+    role: message.role,
+    content: message.content,
+    recommendations: Array.isArray(message.recommendations) ? message.recommendations : [],
+    mode: ["ai", "error"].includes(message.mode) ? message.mode : "demo"
+  }))
+  .slice(-40);
+let chatSending = false;
 
 const state = {
-  category: "All",
-  query: "",
+  filter: "All",
   sort: "featured",
-  cart: loadCart(),
-  favorites: new Set()
+  search: "",
+  cart: loadJSON("homora-cart", []),
+  favorites: loadJSON("homora-favorites", [])
 };
 
-const productGrid = document.querySelector("#productGrid");
-const emptyState = document.querySelector("#emptyState");
-const cartDrawer = document.querySelector("#cartDrawer");
-const drawerBackdrop = document.querySelector("#drawerBackdrop");
-const toast = document.querySelector("#toast");
-let toastTimer;
-
-function loadCart() {
+function loadJSON(key, fallback) {
   try {
-    const saved = JSON.parse(localStorage.getItem("homora-cart") || localStorage.getItem("homoranu-cart") || "[]");
-    return Array.isArray(saved) ? saved.filter((item) => products.some((product) => product.id === item.id) && Number.isInteger(item.quantity) && item.quantity > 0) : [];
-  } catch (error) {
-    console.warn("Could not restore the saved shopping bag.", error);
-    return [];
-  }
-}
-
-function goToOfficialStore(productId) {
-  const destination = (productId && OFFICIAL_PRODUCT_URLS[productId]) || OFFICIAL_STORE_URL;
-  if (!destination) {
-    showToast("Homora official store link hasn't been added yet.");
-    return;
-  }
-  try {
-    const url = new URL(destination);
-    if (url.protocol !== "https:") throw new Error("The official store link must use HTTPS.");
-    window.location.assign(url.href);
-  } catch (error) {
-    console.error("Invalid Homora official store URL.", error);
-    showToast("The Homora official store link is invalid.");
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
   }
 }
 
 function saveCart() {
-  try {
-    localStorage.setItem("homora-cart", JSON.stringify(state.cart));
-  } catch (error) {
-    console.warn("Could not save the shopping bag.", error);
-  }
+  localStorage.setItem("homora-cart", JSON.stringify(state.cart));
+}
+
+function saveFavorites() {
+  localStorage.setItem("homora-favorites", JSON.stringify(state.favorites));
 }
 
 function formatPrice(price) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(price);
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0
+  }).format(price * INR_RATE);
 }
 
-function productCard(product) {
-  const favorite = state.favorites.has(product.id);
-  return `
-    <article class="product-card" data-product-id="${product.id}">
-      <div class="product-image-wrap">
-        <img class="product-image" src="${product.image}" alt="${product.name}, ${product.color}" loading="lazy" />
-        ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ""}
-        <button class="favorite-button${favorite ? " active" : ""}" data-favorite="${product.id}" aria-label="${favorite ? "Remove" : "Add"} ${product.name} ${favorite ? "from" : "to"} favorites" aria-pressed="${favorite}">${favorite ? "♥" : "♡"}</button>
-        <button class="quick-add" data-quick-add="${product.id}">Quick add <span aria-hidden="true">＋</span></button>
-      </div>
-      <div class="product-info">
-        <div class="product-name-row"><h3 class="product-name">${product.name}</h3><span class="product-price">${formatPrice(product.price)}</span></div>
-        <div class="product-meta"><span>${product.color}</span><span class="product-rating">${product.rating}</span></div>
-      </div>
-    </article>`;
+function getAuthToken() {
+  return localStorage.getItem("homora-token");
 }
 
-function renderProducts() {
-  let visible = products.filter((product) => {
-    const matchesCategory = state.category === "All" || product.category === state.category;
-    const search = state.query.trim().toLowerCase();
-    const matchesQuery = !search || `${product.name} ${product.category} ${product.color} ${product.description}`.toLowerCase().includes(search);
-    return matchesCategory && matchesQuery;
-  });
-  if (state.sort === "low") visible = visible.sort((a, b) => a.price - b.price);
-  if (state.sort === "high") visible = visible.sort((a, b) => b.price - a.price);
-  if (state.sort === "name") visible = visible.sort((a, b) => a.name.localeCompare(b.name));
-  productGrid.innerHTML = visible.map(productCard).join("");
-  emptyState.hidden = visible.length > 0;
+function getAuthHeaders() {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${getAuthToken() || ""}`
+  };
 }
 
+let toastTimer;
 function showToast(message) {
+  const toast = document.querySelector("#toast");
+  if (!toast) return;
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
 }
 
-function addToCart(id) {
-  const product = products.find((item) => item.id === id);
+function goToOfficialStore(productId) {
+  const product = products.find(p => p.id === productId);
+  if (!product) {
+    showToast("Product not found");
+    return;
+  }
+  const url = AMAZON_SEARCH_URL + encodeURIComponent(product.name);
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function getFilteredProducts() {
+  const query = state.search.trim().toLowerCase();
+  const list = products.filter(product => {
+    const matchesCategory = state.filter === "All" || product.category === state.filter;
+    const matchesSearch =
+      !query ||
+      product.name.toLowerCase().includes(query) ||
+      product.category.toLowerCase().includes(query) ||
+      product.material.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+
+  if (state.sort === "low") {
+    list.sort((a, b) => a.price - b.price);
+  } else if (state.sort === "high") {
+    list.sort((a, b) => b.price - a.price);
+  } else if (state.sort === "name") {
+    list.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  return list;
+}
+
+function renderProducts() {
+  const grid = document.querySelector("#productGrid");
+  const emptyState = document.querySelector("#emptyState");
+  if (!grid || !emptyState) return;
+
+  const items = getFilteredProducts();
+  if (products.length === 0) {
+    emptyState.textContent = "The collection is unavailable right now. Please refresh to try again.";
+    emptyState.hidden = false;
+    grid.innerHTML = "";
+    return;
+  }
+  emptyState.textContent = "No pieces found. Try another category.";
+  emptyState.hidden = items.length > 0;
+
+  grid.innerHTML = items
+    .map(product => {
+      const isFav = state.favorites.includes(product.id);
+      return `
+        <article class="product-card" data-product-id="${product.id}">
+          <div class="product-image-wrap">
+            <img class="product-image" src="${product.image}" alt="${product.name}" loading="lazy" />
+            ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ""}
+            <button
+              class="favorite-button ${isFav ? "active" : ""}"
+              type="button"
+              data-fav-id="${product.id}"
+              aria-label="${isFav ? "Remove from favorites" : "Save to favorites"}"
+              aria-pressed="${isFav}"
+            >${isFav ? "♥" : "♡"}</button>
+            <button class="quick-add" type="button" data-add-id="${product.id}">Add to bag +</button>
+          </div>
+          <div class="product-info">
+            <div class="product-name-row">
+              <h3 class="product-name">${product.name}</h3>
+              <span class="product-price">${formatPrice(product.price)}</span>
+            </div>
+            <div class="product-meta">
+              <span>${product.material}</span>
+              <span class="product-rating">★ ${product.rating} (${product.reviews})</span>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function addToCart(productId, quantity = 1) {
+  const product = products.find(p => p.id === productId);
   if (!product) return;
-  const existing = state.cart.find((item) => item.id === id);
-  if (existing) existing.quantity += 1;
-  else state.cart.push({ id, quantity: 1 });
+
+  const existing = state.cart.find(item => item.id === productId);
+  if (existing) {
+    existing.quantity = Math.min(20, existing.quantity + quantity);
+  } else {
+    state.cart.push({ id: productId, quantity });
+  }
+
   saveCart();
   renderCart();
   showToast(`${product.name} added to your bag`);
 }
 
-function renderCart() {
-  const itemCount = state.cart.reduce((total, item) => total + item.quantity, 0);
-  const subtotal = state.cart.reduce((total, item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    return total + (product ? product.price * item.quantity : 0);
-  }, 0);
-  document.querySelector("#cartCount").textContent = itemCount;
-  document.querySelector("#drawerItemCount").textContent = `(${itemCount})`;
-  document.querySelector("#cartEmpty").hidden = itemCount > 0;
-  document.querySelector("#cartFooter").hidden = itemCount === 0;
-  document.querySelector("#cartItems").innerHTML = state.cart.map((item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    if (!product) return "";
-    return `<article class="cart-item">
-      <img src="${product.image}" alt="" />
-      <div class="cart-item-info"><h3>${product.name}</h3><p>${product.color}</p><div class="quantity-control"><button data-quantity="${product.id}" data-change="-1" aria-label="Remove one ${product.name}">−</button><span>${item.quantity}</span><button data-quantity="${product.id}" data-change="1" aria-label="Add one ${product.name}">+</button></div></div>
-      <div class="cart-item-price">${formatPrice(product.price * item.quantity)}<button class="remove-item" data-remove="${product.id}">Remove</button></div>
-    </article>`;
-  }).join("");
-  document.querySelector("#cartSubtotal").textContent = formatPrice(subtotal);
-  const remaining = Math.max(0, 500 - subtotal);
-  document.querySelector("#shippingNote").textContent = remaining ? `You're ${formatPrice(remaining)} away from complimentary delivery.` : "Lovely choice — your order qualifies for complimentary delivery.";
-}
+function updateCartQuantity(productId, delta) {
+  const item = state.cart.find(entry => entry.id === productId);
+  if (!item) return;
 
-function openCart() {
-  cartDrawer.classList.add("open");
-  drawerBackdrop.classList.add("open");
-  cartDrawer.setAttribute("aria-hidden", "false");
-  document.body.classList.add("drawer-open");
-  document.querySelector("#closeCart").focus();
-}
-
-function closeCart() {
-  cartDrawer.classList.remove("open");
-  drawerBackdrop.classList.remove("open");
-  cartDrawer.setAttribute("aria-hidden", "true");
-  document.body.classList.remove("drawer-open");
-}
-
-function openProduct(id) {
-  const product = products.find((item) => item.id === id);
-  if (!product) return;
-  document.querySelector("#modalContent").innerHTML = `
-    <img src="${product.image}" alt="${product.name}, ${product.color}" />
-    <div class="modal-details">
-      <p class="eyebrow">${product.category} · ${product.badge || "Thoughtfully made"}</p>
-      <h2>${product.name}</h2><p class="modal-price">${formatPrice(product.price)}</p>
-      <p>${product.description}</p>
-      <div class="product-meta"><span>${product.color}</span><span class="product-rating">${product.rating}</span></div>
-      <button class="button button-dark" data-modal-buy="${product.id}">Buy at official store <span>↗</span></button>
-    </div>`;
-  document.querySelector("#productModal").showModal();
-}
-
-document.querySelector("#productGrid").addEventListener("click", (event) => {
-  const target = event.target.closest("button");
-  if (!target) {
-    const card = event.target.closest(".product-card");
-    if (card) openProduct(card.dataset.productId);
-    return;
+  item.quantity += delta;
+  if (item.quantity <= 0) {
+    state.cart = state.cart.filter(entry => entry.id !== productId);
+  } else if (item.quantity > 20) {
+    item.quantity = 20;
   }
-  if (target.dataset.quickAdd) addToCart(target.dataset.quickAdd);
-  if (target.dataset.favorite) {
-    const id = target.dataset.favorite;
-    state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
-    renderProducts();
-  }
-});
 
-document.querySelector("#cartItems").addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button) return;
-  if (button.dataset.quantity) {
-    const item = state.cart.find((entry) => entry.id === button.dataset.quantity);
-    if (!item) return;
-    item.quantity += Number(button.dataset.change);
-    if (item.quantity <= 0) state.cart = state.cart.filter((entry) => entry.id !== item.id);
-  }
-  if (button.dataset.remove) state.cart = state.cart.filter((entry) => entry.id !== button.dataset.remove);
   saveCart();
   renderCart();
-});
+}
 
-document.querySelector(".filter-tabs").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-filter]");
-  if (!button) return;
-  state.category = button.dataset.filter;
-  document.querySelectorAll(".filter-button").forEach((item) => item.classList.toggle("active", item === button));
-  renderProducts();
-});
+function removeFromCart(productId) {
+  state.cart = state.cart.filter(entry => entry.id !== productId);
+  saveCart();
+  renderCart();
+}
 
-document.querySelectorAll(".category-card").forEach((card) => {
-  card.addEventListener("click", () => {
-    state.category = card.dataset.category;
-    state.query = "";
-    document.querySelector("#searchInput").value = "";
-    document.querySelectorAll(".filter-button").forEach((button) => button.classList.toggle("active", button.dataset.filter === state.category));
-    renderProducts();
-  });
-});
+function getCartSubtotal() {
+  return state.cart.reduce((sum, item) => {
+    const product = products.find(p => p.id === item.id);
+    return sum + (product ? product.price * item.quantity : 0);
+  }, 0);
+}
 
-document.querySelector("#sortProducts").addEventListener("change", (event) => {
-  state.sort = event.target.value;
-  renderProducts();
-});
+function renderCart() {
+  const totalCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = getCartSubtotal();
 
-const searchPanel = document.querySelector("#searchPanel");
-document.querySelector("#searchToggle").addEventListener("click", () => {
-  const opening = !searchPanel.classList.contains("open");
-  searchPanel.classList.toggle("open", opening);
-  searchPanel.setAttribute("aria-hidden", String(!opening));
-  if (opening) document.querySelector("#searchInput").focus();
-});
-document.querySelector("#closeSearch").addEventListener("click", () => {
-  searchPanel.classList.remove("open");
-  searchPanel.setAttribute("aria-hidden", "true");
-});
-document.querySelector("#searchInput").addEventListener("input", (event) => {
-  state.query = event.target.value;
-  renderProducts();
-});
-document.querySelector("#searchInput").addEventListener("keydown", (event) => {
-  if (event.key !== "Enter") return;
-  searchPanel.classList.remove("open");
-  searchPanel.setAttribute("aria-hidden", "true");
-  document.querySelector("#shop").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+  const cartCount = document.querySelector("#cartCount");
+  const drawerItemCount = document.querySelector("#drawerItemCount");
+  const cartItems = document.querySelector("#cartItems");
+  const cartEmpty = document.querySelector("#cartEmpty");
+  const cartFooter = document.querySelector("#cartFooter");
+  const shippingNote = document.querySelector("#shippingNote");
+  const cartSubtotal = document.querySelector("#cartSubtotal");
 
-document.querySelector("#cartToggle").addEventListener("click", openCart);
-document.querySelector("#closeCart").addEventListener("click", closeCart);
-drawerBackdrop.addEventListener("click", closeCart);
-document.querySelector("#continueShopping").addEventListener("click", closeCart);
-document.querySelector("#continueShoppingBottom").addEventListener("click", closeCart);
+  if (cartCount) cartCount.textContent = String(totalCount);
+  if (drawerItemCount) drawerItemCount.textContent = `(${totalCount})`;
 
-document.querySelector("#productModal").addEventListener("click", (event) => {
-  if (event.target === event.currentTarget) event.currentTarget.close();
-  const buyButton = event.target.closest("[data-modal-buy]");
-  if (buyButton) {
-    addToCart(buyButton.dataset.modalBuy);
-    event.currentTarget.close();
-    openCheckout();
-  }
-});
-document.querySelector("#closeModal").addEventListener("click", () => document.querySelector("#productModal").close());
+  if (!cartItems || !cartEmpty || !cartFooter) return;
 
-function openCheckout() {
-  if (!state.cart.length) {
-    showToast("Your bag is empty.");
+  if (state.cart.length === 0) {
+    cartItems.innerHTML = "";
+    cartEmpty.hidden = false;
+    cartFooter.hidden = true;
     return;
   }
-  closeCart();
-  const subtotal = state.cart.reduce((total, item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    return total + (product ? product.price * item.quantity : 0);
-  }, 0);
-  document.querySelector("#checkoutItems").innerHTML = state.cart.map((item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    if (!product) return "";
-    return `<div class="checkout-item"><span>${product.name} × ${item.quantity}</span><strong>${formatPrice(product.price * item.quantity)}</strong></div>`;
-  }).join("");
-  document.querySelector("#checkoutSubtotal").textContent = formatPrice(subtotal);
-  document.querySelector("#checkoutTotal").textContent = formatPrice(subtotal);
-  document.querySelector("#checkoutDelivery").textContent = "Free";
-  document.querySelector("#checkoutModal").showModal();
+
+  cartEmpty.hidden = true;
+  cartFooter.hidden = false;
+
+  if (shippingNote) {
+    const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+    shippingNote.textContent =
+      remaining <= 0
+        ? "You unlocked complimentary white-glove delivery."
+        : `Add ${formatPrice(remaining)} more for complimentary delivery.`;
+  }
+
+  if (cartSubtotal) {
+    cartSubtotal.textContent = formatPrice(subtotal);
+  }
+
+  cartItems.innerHTML = state.cart
+    .map(item => {
+      const product = products.find(p => p.id === item.id);
+      if (!product) return "";
+      return `
+        <div class="cart-item" data-cart-id="${product.id}">
+          <img src="${product.image}" alt="${product.name}" />
+          <div class="cart-item-info">
+            <h3>${product.name}</h3>
+            <p>${product.material}</p>
+            <div class="quantity-control">
+              <button type="button" data-qty-delta="-1" data-qty-id="${product.id}" aria-label="Decrease quantity">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" data-qty-delta="1" data-qty-id="${product.id}" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div>
+            <span class="cart-item-price">${formatPrice(product.price * item.quantity)}</span>
+            <button class="remove-item" type="button" data-remove-id="${product.id}">Remove</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 }
 
-document.querySelector("#closeCheckout").addEventListener("click", () => document.querySelector("#checkoutModal").close());
-document.querySelector("#checkoutModal").addEventListener("click", (event) => {
-  if (event.target === event.currentTarget) event.currentTarget.close();
-});
+function openCartDrawer() {
+  document.querySelector("#cartDrawer")?.classList.add("open");
+  document.querySelector("#cartDrawer")?.setAttribute("aria-hidden", "false");
+  document.querySelector("#drawerBackdrop")?.classList.add("open");
+}
 
-document.querySelectorAll('input[name="payment"]').forEach((input) => {
-  input.addEventListener("change", () => {
-    const cardFields = document.querySelector("#cardFields");
-    const isCard = input.value === "Card";
-    cardFields.hidden = !isCard;
-    cardFields.querySelectorAll("input").forEach((field) => {
-      field.required = isCard;
-    });
-  });
-});
+function closeCartDrawer() {
+  document.querySelector("#cartDrawer")?.classList.remove("open");
+  document.querySelector("#cartDrawer")?.setAttribute("aria-hidden", "true");
+  document.querySelector("#drawerBackdrop")?.classList.remove("open");
+}
 
-const cardNumberInput = document.querySelector('input[name="cardNumber"]');
-cardNumberInput.addEventListener("input", (event) => {
-  const digits = event.target.value.replace(/\D/g, "").slice(0, 16);
-  event.target.value = digits.replace(/(.{4})/g, "$1 ").trim();
-});
+function openProductModal(productId) {
+  const product = products.find(p => p.id === productId);
+  const modal = document.querySelector("#productModal");
+  const content = document.querySelector("#modalContent");
+  if (!product || !modal || !content) return;
 
-const expiryInput = document.querySelector('input[name="expiry"]');
-expiryInput.addEventListener("input", (event) => {
-  const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
-  event.target.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-});
+  content.innerHTML = `
+    <img src="${product.image}" alt="${product.name}" />
+    <div class="modal-details">
+      <p class="eyebrow">${product.category}</p>
+      <h2>${product.name}</h2>
+      <p class="modal-price">${formatPrice(product.price)}</p>
+      <p>${product.description}</p>
+      <div class="product-meta">
+        <span>${product.material}</span>
+        <span class="product-rating">★ ${product.rating} (${product.reviews} reviews)</span>
+      </div>
+      <button class="button button-dark" type="button" data-modal-add="${product.id}">Add to bag <span>+</span></button>
+      <button class="continue-link" type="button" data-modal-buy="${product.id}">Find on official store ↗</button>
+    </div>
+  `;
 
-document.querySelector("#checkoutForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!state.cart.length) return;
-  const submitButton = event.currentTarget.querySelector(".place-order-button");
-  submitButton.disabled = true;
-  submitButton.firstChild.textContent = "Placing order ";
+  modal.showModal();
+}
 
-  const formData = new FormData(event.currentTarget);
-  const orderItems = state.cart.map((item) => {
-    const product = products.find((entry) => entry.id === item.id);
-    return {
-      id: item.id,
-      name: product ? product.name : item.id,
-      quantity: item.quantity,
-      unitPrice: product ? product.price : 0,
-    };
-  });
+function renderCheckoutSummary() {
+  const checkoutItems = document.querySelector("#checkoutItems");
+  const checkoutSubtotal = document.querySelector("#checkoutSubtotal");
+  const checkoutDelivery = document.querySelector("#checkoutDelivery");
+  const checkoutTotal = document.querySelector("#checkoutTotal");
+
+  const subtotal = getCartSubtotal();
+  const delivery = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : 45;
+
+  if (checkoutItems) {
+    checkoutItems.innerHTML = state.cart
+      .map(item => {
+        const product = products.find(p => p.id === item.id);
+        if (!product) return "";
+        return `
+          <div class="checkout-item">
+            <span>${product.name} × ${item.quantity}</span>
+            <strong>${formatPrice(product.price * item.quantity)}</strong>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (checkoutSubtotal) checkoutSubtotal.textContent = formatPrice(subtotal);
+  if (checkoutDelivery) checkoutDelivery.textContent = delivery === 0 ? "Free" : formatPrice(delivery);
+  if (checkoutTotal) checkoutTotal.textContent = formatPrice(subtotal + delivery);
+}
+
+async function loadProducts() {
+  const emptyState = document.querySelector("#emptyState");
+  if (emptyState) {
+    emptyState.textContent = "Loading the HOMORA collection…";
+    emptyState.hidden = false;
+  }
 
   try {
-    const response = await fetch("/api/orders", {
+    const response = await fetch(`${API_BASE}/api/products`);
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.products)) {
+      throw new Error(result.message || "Unable to load products");
+    }
+    products = result.products;
+    renderProducts();
+    renderCart();
+  } catch (error) {
+    console.error("HOMORA product catalogue could not be loaded:", error);
+    if (emptyState) {
+      emptyState.textContent = "The collection is unavailable right now. Please refresh to try again.";
+      emptyState.hidden = false;
+    }
+    showToast("Unable to load the HOMORA collection");
+  }
+}
+
+function saveChatHistory() {
+  try {
+    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory.slice(-40)));
+  } catch (error) {
+    console.error("HOMORA chat history could not be saved:", error);
+  }
+}
+
+function renderChatMessage(message) {
+  const article = document.createElement("article");
+  article.className = `chat-message ${message.role}`;
+
+  if (message.role === "assistant" && message.mode !== "welcome") {
+    const label = document.createElement("span");
+    label.className = "chat-message-label";
+    label.textContent = message.mode === "ai" ? "HOMORA · AI" : message.mode === "error" ? "HOMORA support" : "HOMORA · DEMO";
+    article.append(label);
+  }
+
+  const text = document.createElement("p");
+  text.textContent = message.content;
+  article.append(text);
+
+  const recommendations = (message.recommendations || [])
+    .map(id => products.find(product => product.id === id))
+    .filter(Boolean);
+
+  if (recommendations.length > 0) {
+    const list = document.createElement("div");
+    list.className = "chat-product-list";
+    recommendations.forEach(product => {
+      const card = document.createElement("article");
+      card.className = "chat-product-card";
+
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = product.name;
+      image.loading = "lazy";
+
+      const details = document.createElement("div");
+      const name = document.createElement("h3");
+      name.className = "chat-product-name";
+      name.textContent = product.name;
+      const meta = document.createElement("p");
+      meta.className = "chat-product-meta";
+      meta.textContent = `${formatPrice(product.price)} · ${product.availability}`;
+      const actions = document.createElement("div");
+      actions.className = "chat-product-actions";
+
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.dataset.chatAdd = product.id;
+      addButton.textContent = "Add to bag";
+      const viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.dataset.chatView = product.id;
+      viewButton.textContent = "View details";
+      actions.append(addButton, viewButton);
+      details.append(name, meta, actions);
+      card.append(image, details);
+      list.append(card);
+    });
+    article.append(list);
+  }
+
+  return article;
+}
+
+function renderChatHistory() {
+  const messages = document.querySelector("#chatMessages");
+  const quickReplies = document.querySelector("#chatQuickReplies");
+  if (!messages) return;
+
+  messages.replaceChildren();
+  messages.append(renderChatMessage({
+    role: "assistant",
+    content: "Welcome to HOMORA! How can I help you today?",
+    mode: "welcome"
+  }));
+  chatHistory.forEach(message => messages.append(renderChatMessage(message)));
+  if (quickReplies) quickReplies.hidden = chatHistory.length > 0;
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function appendChatMessage(role, content, recommendations = [], mode = "demo") {
+  const message = {
+    role,
+    content,
+    recommendations: recommendations.map(product => product.id),
+    mode
+  };
+  chatHistory = [...chatHistory, message].slice(-40);
+  saveChatHistory();
+
+  const messages = document.querySelector("#chatMessages");
+  const quickReplies = document.querySelector("#chatQuickReplies");
+  if (messages) {
+    messages.append(renderChatMessage(message));
+    messages.scrollTop = messages.scrollHeight;
+  }
+  if (quickReplies) quickReplies.hidden = true;
+}
+
+async function updateChatMode() {
+  const mode = document.querySelector("#chatMode");
+  if (!mode) return;
+  try {
+    const response = await fetch(`${API_BASE}/api/status`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "Support status unavailable");
+    mode.textContent = result.aiConfigured ? "AI-powered support" : "Demo mode · AI not configured";
+  } catch (error) {
+    console.error("HOMORA support status could not be loaded:", error);
+    mode.textContent = "Support connection unavailable";
+  }
+}
+
+async function sendChatMessage(rawMessage) {
+  const input = document.querySelector("#chatInput");
+  const sendButton = document.querySelector("#chatSend");
+  const typing = document.querySelector("#chatTyping");
+  const message = String(rawMessage || "").trim();
+  if (!message || chatSending) return;
+
+  const startedAt = Date.now();
+  chatSending = true;
+  if (input) input.value = "";
+  if (input) input.disabled = true;
+  if (sendButton) sendButton.disabled = true;
+  appendChatMessage("user", message);
+  if (typing) typing.hidden = false;
+
+  try {
+    const response = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
-        name: formData.get("name"),
-        email: formData.get("email"),
-        phone: formData.get("phone"),
-        country: formData.get("country"),
-        address: formData.get("address"),
-        address2: formData.get("address2"),
-        city: formData.get("city"),
-        state: formData.get("state"),
-        postal: formData.get("postal"),
-        payment: formData.get("payment"),
-        items: orderItems,
-      }),
+        message,
+        history: chatHistory.slice(0, -1).slice(-8).map(entry => ({
+          role: entry.role,
+          content: entry.content
+        })),
+        cart: state.cart.map(item => ({ id: item.id, quantity: item.quantity }))
+      })
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not place the order.");
-
-    document.querySelector("#orderNumber").textContent = result.order.id;
-    state.cart = [];
-    saveCart();
-    renderCart();
-    event.currentTarget.reset();
-    document.querySelector("#checkoutModal").close();
-    document.querySelector("#orderModal").showModal();
+    if (!response.ok || !result.success || typeof result.reply !== "string") {
+      throw new Error(result.message || "Unable to send your message");
+    }
+    appendChatMessage("assistant", result.reply, result.recommendations || [], result.mode);
   } catch (error) {
-    console.error("Order submission failed.", error);
-    showToast(error.message || "Could not place the order.");
+    console.error("HOMORA chat request failed:", error);
+    const errorMessage = error instanceof TypeError
+      ? "I couldn’t reach HOMORA support just now. Please check your connection and try again."
+      : `I couldn’t send that: ${error.message || "Please try again in a moment."}`;
+    appendChatMessage("assistant", errorMessage, [], "error");
   } finally {
-    submitButton.disabled = false;
-    submitButton.firstChild.textContent = "Place order ";
+    const typingDelay = 300 - (Date.now() - startedAt);
+    if (typingDelay > 0) {
+      await new Promise(resolve => setTimeout(resolve, typingDelay));
+    }
+    chatSending = false;
+    if (typing) typing.hidden = true;
+    if (input) {
+      input.disabled = false;
+      input.focus();
+    }
+    if (sendButton) sendButton.disabled = false;
   }
-});
+}
 
-document.querySelector("#finishOrder").addEventListener("click", () => {
-  document.querySelector("#orderModal").close();
-  document.querySelector("#shop").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+function resetChatHistory() {
+  chatHistory = [];
+  localStorage.removeItem(CHAT_HISTORY_KEY);
+  renderChatHistory();
+}
 
-document.querySelector("#newsletterForm").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const email = document.querySelector("#newsletterEmail").value.trim();
-  if (!email) return;
-  document.querySelector("#newsletterMessage").textContent = "You're on the list — look out for a little note from us.";
-  event.currentTarget.reset();
-});
+function setupChatListeners() {
+  const panel = document.querySelector("#chatPanel");
+  const launcher = document.querySelector("#chatToggle");
+  const minimize = document.querySelector("#chatMinimize");
 
-const accountModal = document.querySelector("#accountModal");
-const accountForm = document.querySelector("#accountForm");
-const accountMessage = document.querySelector("#accountMessage");
-const accountPassword = accountForm.querySelector('input[name="password"]');
-const accountPasswordConfirmation = accountForm.querySelector('input[name="confirmPassword"]');
-const passwordToggles = accountForm.querySelectorAll(".password-toggle");
-accountForm.querySelector('input[name="dateOfBirth"]').max = new Date().toISOString().slice(0, 10);
-
-passwordToggles.forEach((toggle) => {
-  toggle.addEventListener("click", () => {
-    const input = toggle.parentElement.querySelector("input");
-    const visible = input.type === "password";
-    input.type = visible ? "text" : "password";
-    toggle.textContent = visible ? "Hide" : "Show";
-    toggle.setAttribute("aria-label", `${visible ? "Hide" : "Show"} ${input.name === "confirmPassword" ? "confirm password" : "password"}`);
-    toggle.setAttribute("aria-pressed", String(visible));
+  launcher?.addEventListener("click", () => {
+    if (!panel) return;
+    panel.hidden = false;
+    panel.classList.remove("minimized");
+    minimize?.setAttribute("aria-expanded", "true");
+    minimize?.setAttribute("aria-label", "Minimize chat");
+    launcher.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => panel.classList.add("is-open"));
+    document.querySelector("#chatInput")?.focus();
+    updateChatMode();
   });
-});
+
+  document.querySelector("#chatClose")?.addEventListener("click", () => {
+    panel?.classList.remove("is-open");
+    if (panel) panel.hidden = true;
+    launcher?.setAttribute("aria-expanded", "false");
+  });
+
+  minimize?.addEventListener("click", () => {
+    const minimized = panel?.classList.toggle("minimized");
+    minimize.setAttribute("aria-expanded", String(!minimized));
+    minimize.setAttribute("aria-label", minimized ? "Restore chat" : "Minimize chat");
+  });
+
+  document.querySelector("#chatForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    sendChatMessage(document.querySelector("#chatInput")?.value);
+  });
+
+  document.querySelector("#chatQuickReplies")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-chat-prompt]");
+    if (button) sendChatMessage(button.dataset.chatPrompt);
+  });
+
+  document.querySelector("#chatMessages")?.addEventListener("click", event => {
+    const addButton = event.target.closest("[data-chat-add]");
+    if (addButton) {
+      addToCart(addButton.dataset.chatAdd);
+      return;
+    }
+    const viewButton = event.target.closest("[data-chat-view]");
+    if (viewButton) openProductModal(viewButton.dataset.chatView);
+  });
+}
+
+function openCheckout() {
+  if (state.cart.length === 0) {
+    showToast("Your bag is empty");
+    return;
+  }
+
+  const token = getAuthToken();
+  if (!token) {
+    showToast("Please create an account before ordering.");
+    closeCartDrawer();
+    document.querySelector("#accountModal")?.showModal();
+    return;
+  }
+
+  const user = loadJSON("homora-user", null);
+  const checkoutForm = document.querySelector("#checkoutForm");
+  if (user && checkoutForm) {
+    if (!checkoutForm.elements.name.value) checkoutForm.elements.name.value = user.name || "";
+    if (!checkoutForm.elements.email.value) checkoutForm.elements.email.value = user.email || "";
+  }
+
+  closeCartDrawer();
+  renderCheckoutSummary();
+  document.querySelector("#checkoutModal")?.showModal();
+}
 
 function hideAccountPasswords() {
-  [accountPassword, accountPasswordConfirmation].forEach((input) => {
-    input.type = "password";
-  });
-  passwordToggles.forEach((toggle) => {
-    toggle.textContent = "Show";
-    toggle.setAttribute("aria-label", `Show ${toggle.parentElement.querySelector("input").name === "confirmPassword" ? "confirm password" : "password"}`);
-    toggle.setAttribute("aria-pressed", "false");
+  document.querySelectorAll(".password-control").forEach(control => {
+    const input = control.querySelector("input");
+    const toggle = control.querySelector(".password-toggle");
+    if (input) input.type = "password";
+    if (toggle) {
+      toggle.textContent = "Show";
+      toggle.setAttribute("aria-pressed", "false");
+    }
   });
 }
 
-function validateAccountPasswords() {
-  const passwordsMatch = accountPassword.value === accountPasswordConfirmation.value;
-  accountPasswordConfirmation.setCustomValidity(passwordsMatch ? "" : "Passwords do not match.");
-}
+function setupEventListeners() {
+  setupChatListeners();
 
-accountPassword.addEventListener("input", validateAccountPasswords);
-accountPasswordConfirmation.addEventListener("input", validateAccountPasswords);
-document.querySelector("#accountButton").addEventListener("click", () => {
-  accountMessage.textContent = "";
-  accountModal.showModal();
-});
-document.querySelector("#closeAccount").addEventListener("click", () => accountModal.close());
-accountModal.addEventListener("click", (event) => {
-  if (event.target === event.currentTarget) event.currentTarget.close();
-});
+  const menuToggle = document.querySelector("#menuToggle");
+  const mainNav = document.querySelector("#mainNav");
+  menuToggle?.addEventListener("click", () => {
+    const open = mainNav?.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(Boolean(open)));
+  });
 
-accountForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  validateAccountPasswords();
-  if (!accountForm.reportValidity()) return;
-
-  const submitButton = accountForm.querySelector(".account-submit");
-  submitButton.disabled = true;
-  submitButton.textContent = "Creating account...";
-  accountMessage.textContent = "";
-
-  const formData = new FormData(accountForm);
-  try {
-    const response = await fetch("/api/accounts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: formData.get("name"),
-        phone: formData.get("phone"),
-        email: formData.get("email"),
-        dateOfBirth: formData.get("dateOfBirth"),
-        gender: formData.get("gender"),
-        address: formData.get("address"),
-        city: formData.get("city"),
-        state: formData.get("state"),
-        password: formData.get("password"),
-        confirmPassword: formData.get("confirmPassword"),
-        termsAccepted: formData.get("termsAccepted") === "on",
-      }),
+  document.querySelectorAll(".filter-button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.filter = btn.dataset.filter || "All";
+      renderProducts();
     });
+  });
+
+  document.querySelectorAll("[data-category]").forEach(card => {
+    card.addEventListener("click", () => {
+      const cat = card.dataset.category || "All";
+      state.filter = cat;
+      document.querySelectorAll(".filter-button").forEach(b => {
+        b.classList.toggle("active", b.dataset.filter === cat);
+      });
+      renderProducts();
+    });
+  });
+
+  document.querySelector("#viewAll")?.addEventListener("click", () => {
+    state.filter = "All";
+    state.search = "";
+    const searchInput = document.querySelector("#searchInput");
+    if (searchInput) searchInput.value = "";
+    document.querySelectorAll(".filter-button").forEach(b => {
+      b.classList.toggle("active", b.dataset.filter === "All");
+    });
+    renderProducts();
+  });
+
+  document.querySelector("#sortProducts")?.addEventListener("change", event => {
+    state.sort = event.target.value;
+    renderProducts();
+  });
+
+  const searchPanel = document.querySelector("#searchPanel");
+  const searchInput = document.querySelector("#searchInput");
+  document.querySelector("#searchToggle")?.addEventListener("click", () => {
+    const isOpen = searchPanel?.classList.toggle("open");
+    searchPanel?.setAttribute("aria-hidden", String(!isOpen));
+    if (isOpen) searchInput?.focus();
+  });
+
+  document.querySelector("#closeSearch")?.addEventListener("click", () => {
+    searchPanel?.classList.remove("open");
+    searchPanel?.setAttribute("aria-hidden", "true");
+  });
+
+  searchInput?.addEventListener("input", event => {
+    state.search = event.target.value;
+    renderProducts();
+  });
+
+  document.querySelector("#productGrid")?.addEventListener("click", event => {
+    const favBtn = event.target.closest("[data-fav-id]");
+    if (favBtn) {
+      const id = favBtn.dataset.favId;
+      if (state.favorites.includes(id)) {
+        state.favorites = state.favorites.filter(f => f !== id);
+        showToast("Removed from favorites");
+      } else {
+        state.favorites.push(id);
+        showToast("Saved to favorites");
+      }
+      saveFavorites();
+      renderProducts();
+      return;
+    }
+
+    const addBtn = event.target.closest("[data-add-id]");
+    if (addBtn) {
+      addToCart(addBtn.dataset.addId);
+      return;
+    }
+
+    const card = event.target.closest("[data-product-id]");
+    if (card) {
+      openProductModal(card.dataset.productId);
+    }
+  });
+
+  const productModal = document.querySelector("#productModal");
+  document.querySelector("#closeModal")?.addEventListener("click", () => productModal?.close());
+  productModal?.addEventListener("click", event => {
+    const addBtn = event.target.closest("[data-modal-add]");
+    if (addBtn) {
+      addToCart(addBtn.dataset.modalAdd);
+      productModal.close();
+      openCartDrawer();
+      return;
+    }
+
+    const buyBtn = event.target.closest("[data-modal-buy]");
+    if (buyBtn) {
+      const productId = buyBtn.dataset.modalBuy;
+      productModal.close();
+      goToOfficialStore(productId);
+    }
+  });
+
+  document.querySelector("#cartToggle")?.addEventListener("click", openCartDrawer);
+  document.querySelector("#closeCart")?.addEventListener("click", closeCartDrawer);
+  document.querySelector("#drawerBackdrop")?.addEventListener("click", closeCartDrawer);
+  document.querySelector("#continueShopping")?.addEventListener("click", closeCartDrawer);
+  document.querySelector("#continueShoppingBottom")?.addEventListener("click", closeCartDrawer);
+  document.querySelector("#checkoutButton")?.addEventListener("click", openCheckout);
+
+  document.querySelector("#cartItems")?.addEventListener("click", event => {
+    const qtyBtn = event.target.closest("[data-qty-id]");
+    if (qtyBtn) {
+      updateCartQuantity(qtyBtn.dataset.qtyId, Number(qtyBtn.dataset.qtyDelta));
+      return;
+    }
+    const removeBtn = event.target.closest("[data-remove-id]");
+    if (removeBtn) {
+      removeFromCart(removeBtn.dataset.removeId);
+    }
+  });
+
+  const accountModal = document.querySelector("#accountModal");
+  const accountForm = document.querySelector("#accountForm");
+  const accountMessage = document.querySelector("#accountMessage");
+
+
+document.querySelector("#accountButton")?.addEventListener("click", async () => {
+  const token = getAuthToken();
+
+  if (!token) {
+    accountModal?.showModal();
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE}/api/me`, {
+      headers: getAuthHeaders()
+    });
+
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not create your account.");
 
-    accountForm.reset();
-    hideAccountPasswords();
-    accountMessage.textContent = `Account created for ${result.account.name}.`;
-    accountModal.close();
-    showToast("Your Homora account is ready.");
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to load profile");
+    }
+
+    const user = result.user;
+
+    document.querySelector("#profileName").textContent = user.name || "-";
+    document.querySelector("#profilePhone").textContent = user.phone || "-";
+    document.querySelector("#profileEmail").textContent = user.email || "-";
+    document.querySelector("#profileDob").textContent = user.dateOfBirth || "-";
+    document.querySelector("#profileGender").textContent = user.gender || "-";
+    document.querySelector("#profileAddress").textContent = user.address || "-";
+    document.querySelector("#profileCity").textContent = user.city || "-";
+    document.querySelector("#profileState").textContent = user.state || "-";
+
+    document.querySelector("#profileModal")?.showModal();
+
   } catch (error) {
-    console.error("Account registration failed.", error);
-    accountMessage.textContent = error.message || "Could not create your account. Please try again.";
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Create account";
+    showToast(error.message);
   }
 });
 
-document.querySelector("#checkoutButton").addEventListener("click", openCheckout);
-
-document.querySelector("#menuToggle").addEventListener("click", (event) => {
-  const nav = document.querySelector("#mainNav");
-  const open = nav.classList.toggle("open");
-  event.currentTarget.setAttribute("aria-expanded", String(open));
-  event.currentTarget.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+document.querySelector("#closeProfile")?.addEventListener("click", () => {
+  document.querySelector("#profileModal")?.close();
 });
-document.querySelectorAll("#mainNav a").forEach((link) => link.addEventListener("click", () => {
-  document.querySelector("#mainNav").classList.remove("open");
-  document.querySelector("#menuToggle").setAttribute("aria-expanded", "false");
-}));
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    closeCart();
-    searchPanel.classList.remove("open");
-    searchPanel.setAttribute("aria-hidden", "true");
+document.querySelector("#profileLogout")?.addEventListener("click", async () => {
+  try {
+    await fetch(`${API_BASE}/api/logout`, {
+      method: "POST",
+      headers: getAuthHeaders()
+    });
+  } catch (error) {
+    console.error(error);
   }
+
+  localStorage.removeItem("homora-token");
+  localStorage.removeItem("homora-user");
+  resetChatHistory();
+
+  document.querySelector("#profileModal")?.close();
+  showToast("Logged out successfully");
 });
 
-document.querySelector("#viewAll").addEventListener("click", () => {
-  state.category = "All";
-  state.query = "";
-  document.querySelector("#searchInput").value = "";
-  document.querySelectorAll(".filter-button").forEach((button) => button.classList.toggle("active", button.dataset.filter === "All"));
-  renderProducts();
-});
 
-renderProducts();
-renderCart();
+  document.querySelector("#closeAccount")?.addEventListener("click", () => {
+    hideAccountPasswords();
+    accountModal?.close();
+  });
+
+  document.querySelectorAll(".password-toggle").forEach(toggle => {
+    toggle.addEventListener("click", () => {
+      const input = toggle.previousElementSibling;
+      if (!input) return;
+      const isPassword = input.type === "password";
+      input.type = isPassword ? "text" : "password";
+      toggle.textContent = isPassword ? "Hide" : "Show";
+      toggle.setAttribute("aria-pressed", String(isPassword));
+    });
+  });
+
+  accountForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (accountMessage) accountMessage.textContent = "";
+
+    const formData = new FormData(accountForm);
+    console.log("HOMORA FORM CHECK:", {
+  name: !!formData.get("name"),
+  email: !!formData.get("email"),
+  phone: !!formData.get("phone"),
+  dateOfBirth: !!formData.get("dateOfBirth"),
+  gender: !!formData.get("gender"),
+  address: !!formData.get("address"),
+  city: !!formData.get("city"),
+  state: !!formData.get("state")
+});
+    const password = String(formData.get("password") || "");
+    const confirmPassword = String(formData.get("confirmPassword") || "");
+
+    if (password !== confirmPassword) {
+      if (accountMessage) accountMessage.textContent = "Passwords do not match.";
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}/api/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+  name: formData.get("name"),
+  email: formData.get("email"),
+  password: password,
+  phone: formData.get("phone"),
+  dateOfBirth: formData.get("dateOfBirth"),
+  gender: formData.get("gender"),
+  address: formData.get("address"),
+  city: formData.get("city"),
+  state: formData.get("state")
+})
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Account creation failed");
+      }
+
+      localStorage.setItem("homora-token", result.token);
+      localStorage.setItem("homora-user", JSON.stringify(result.user));
+
+      accountForm.reset();
+      hideAccountPasswords();
+      accountModal?.close();
+      showToast("Homora account created successfully!");
+    } catch (error) {
+      if (accountMessage) accountMessage.textContent = error.message;
+    }
+  });
+
+  const checkoutModal = document.querySelector("#checkoutModal");
+  const checkoutForm = document.querySelector("#checkoutForm");
+  const cardFields = document.querySelector("#cardFields");
+
+  document.querySelector("#closeCheckout")?.addEventListener("click", () => {
+    checkoutModal?.close();
+  });
+
+  checkoutForm?.querySelectorAll('input[name="payment"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      const isCard = radio.value === "Card" && radio.checked;
+      if (cardFields) cardFields.hidden = !isCard;
+      cardFields?.querySelectorAll("input").forEach(input => {
+        input.required = isCard;
+      });
+    });
+  });
+
+  checkoutForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const token = getAuthToken();
+
+    if (!token) {
+      showToast("Please create an account before ordering.");
+      checkoutModal?.close();
+      accountModal?.showModal();
+      return;
+    }
+
+    try {
+      const orderResults = [];
+
+      for (const item of state.cart) {
+        const product = products.find(p => p.id === item.id);
+        if (!product) continue;
+
+        const response = await fetch(`${API_BASE}/api/orders`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            productName: product.name,
+            priceInr: Number((product.price * INR_RATE).toFixed(2)),
+            quantity: item.quantity
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || "Order failed");
+        }
+
+        orderResults.push(result.order);
+      }
+
+      if (orderResults.length === 0) {
+        throw new Error("No valid products in cart");
+      }
+
+      const orderNumber = document.querySelector("#orderNumber");
+      if (orderNumber) {
+        orderNumber.textContent = orderResults.map(order => order.id).join(", ");
+      }
+
+      state.cart = [];
+      saveCart();
+      renderCart();
+      checkoutForm.reset();
+      checkoutModal?.close();
+      document.querySelector("#orderModal")?.showModal();
+    } catch (error) {
+      showToast(error.message || "Unable to place order");
+    }
+  });
+
+  document.querySelector("#finishOrder")?.addEventListener("click", () => {
+    document.querySelector("#orderModal")?.close();
+  });
+
+  document.querySelector("#newsletterForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const emailInput = document.querySelector("#newsletterEmail");
+    const msg = document.querySelector("#newsletterMessage");
+    if (msg && emailInput) {
+      msg.textContent = `Welcome home! We sent your 10% code to ${emailInput.value}.`;
+      emailInput.value = "";
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setupEventListeners();
+  renderChatHistory();
+  updateChatMode();
+  loadProducts();
+});
