@@ -1,7 +1,7 @@
 :root {
   --ink: #292a24;
   --muted: #77786e;
-  --cream: #000000;
+  --cream: #fffcfc;
   --paper: #fffefa;
   --sage: #dce1d4;
   --olive: #727a60;
@@ -175,7 +175,7 @@ blockquote em { color: #e3e7d9; }
 .cart-empty p { color: var(--muted); font-size: 10px; }
 .cart-empty .button { margin-top: 10px; }
 .cart-footer { padding-top: 18px; border-top: 1px solid var(--line); }
-.shipping-note { padding: 12px 14px; margin-bottom: 17px; background: var(--cream); color: #626357; font-size: 9px; line-height: 1.6; }
+.shipping-note { padding: 12px 14px; margin-bottom: 17px; background: var(--cream); color: #ede2e2; font-size: 9px; line-height: 1.6; }
 .subtotal-row { display: flex; justify-content: space-between; font-size: 12px; }
 .tax-note { margin: 8px 0 17px; color: var(--muted); font-size: 9px; }
 .checkout-button { width: 100%; justify-content: space-between; }
